@@ -34,7 +34,7 @@
 <div class="app">
   <header class="topbar">
     <div class="brand"><div class="brand-mark">绩</div><div><h1>成绩速查</h1><p>教学一体化服务平台 · 本地增强工具</p></div></div>
-    <div class="top-actions"><span class="status" id="authStatus">成绩数据仅保存在当前设备</span><button class="btn btn-primary btn-sm" id="loginBtn">登录并自动获取</button><button class="btn btn-ghost btn-sm" id="logoutBtn" hidden>退出登录</button><button class="btn btn-ghost btn-sm" id="settingsBtn">绩点规则</button><a class="btn btn-ghost btn-sm" href="privacy.html" target="_blank" rel="noopener">隐私说明</a></div>
+    <div class="top-actions"><span class="status" id="authStatus" role="status">成绩数据仅保存在当前设备</span><button class="btn btn-primary btn-sm" id="loginBtn">登录并自动获取</button><button class="btn btn-primary btn-sm" id="retryGradesBtn" hidden>重试成绩</button><button class="btn btn-ghost btn-sm" id="logoutBtn" hidden>退出登录</button><button class="btn btn-ghost btn-sm" id="settingsBtn">绩点规则</button><a class="btn btn-ghost btn-sm" href="privacy.html" target="_blank" rel="noopener">隐私说明</a></div>
   </header>
   <div class="layout">
     <aside class="sidebar">
@@ -132,7 +132,30 @@
 <script>
 (() => {
   'use strict';
-  const STORAGE_KEY='xaut-grade-dashboard-v2', SETTINGS_KEY='xaut-grade-settings-v2', CACHE_KEY='xaut-dashboard-cache-v1', CACHE_PREF_KEY='xaut-cache-retention-v1', REMINDER_TOKEN_KEY='xaut-reminder-token-v1', REMINDER_EMAIL_KEY='xaut-reminder-email-v1';
+  const SETTINGS_KEY='xaut-grade-settings-v2', CACHE_PREF_KEY='xaut-cache-retention-v1', SCOPE_KEY='xaut-active-cache-scope';
+  let STORAGE_KEY,CACHE_KEY,REMINDER_TOKEN_KEY,REMINDER_EMAIL_KEY,syncBusy=false;
+  function useCacheScope(scope){
+    const suffix=scope?':'+scope:'';
+    STORAGE_KEY='xaut-grade-dashboard-v2'+suffix; CACHE_KEY='xaut-dashboard-cache-v1'+suffix;
+    REMINDER_TOKEN_KEY='xaut-reminder-token-v1'+suffix; REMINDER_EMAIL_KEY='xaut-reminder-email-v1'+suffix;
+  }
+  function pruneAccountSnapshots(){
+    const now=Date.now(),keys=Object.keys(localStorage);
+    for(const key of keys){
+      if(!/^xaut-(?:dashboard-cache-v1|grade-dashboard-v2):[0-9a-f]{64}$/.test(key))continue;
+      const snapshot=load(key,null),isCache=key.startsWith('xaut-dashboard-cache');
+      if(isCache&&(!snapshot||!(snapshot.expiresAt>now))){localStorage.removeItem(key);continue}
+      const rows=isCache?snapshot.grades:snapshot;
+      if(!Array.isArray(rows))continue;
+      const kept=rows.filter(row=>!row.officialUntil||row.officialUntil>now);
+      if(kept.length!==rows.length){
+        if(!isCache&&!kept.length)localStorage.removeItem(key);
+        else localStorage.setItem(key,JSON.stringify(isCache?{...snapshot,grades:kept}:kept));
+      }
+    }
+  }
+  pruneAccountSnapshots();
+  useCacheScope(localStorage.getItem(SCOPE_KEY));
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
   let grades=load(STORAGE_KEY,[]), settings=load(SETTINGS_KEY,{scheme:'linear5'}), scheduleLoaded=false, scheduleEvents=[],lastSchedulePayload=null,weekScheduleLoaded=false,weekScheduleEvents=[],weekScheduleMeta={},scheduleMode='semester',planLoaded=false,planItems=[],examsLoaded=false,examItems=[],captchaOcrLibraryPromise=null,captchaOcrWorkerPromise=null,captchaOcrRun=0;
   const aliases={
@@ -141,8 +164,8 @@
   function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
   function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(grades));localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))}
   function cacheDate(value){return new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(value))}
-  function persistDashboardCache(){const days=Number($('#cacheRetention')?.value)||7,savedAt=Date.now(),payload={version:1,savedAt,expiresAt:savedAt+days*86400000,days,grades,scheduleLoaded,lastSchedulePayload,weekScheduleLoaded,weekScheduleEvents,weekScheduleMeta,planLoaded,planItems,examsLoaded,examItems,scheduleTerm:$('#scheduleTerm')?.value||'',examTerm:$('#examTerm')?.value||'',examTerms:[...($('#examTerm')?.options||[])].map(option=>option.value).filter(Boolean)};try{localStorage.setItem(CACHE_KEY,JSON.stringify(payload));localStorage.setItem(CACHE_PREF_KEY,String(days));$('#authStatus').textContent=`本机缓存已更新 · 有效至 ${cacheDate(payload.expiresAt)}`}catch{toast('本机存储空间不足，完整缓存未保存')}}
-  function restoreDashboardCache(){const cached=load(CACHE_KEY,null);if(!cached)return false;if(!cached.expiresAt||cached.expiresAt<=Date.now()){localStorage.removeItem(CACHE_KEY);return false}if(Array.isArray(cached.grades)&&cached.grades.length){grades=cached.grades;save()}if(cached.lastSchedulePayload){lastSchedulePayload=cached.lastSchedulePayload;scheduleLoaded=renderSchedulePayload(lastSchedulePayload);const terms=lastSchedulePayload.terms||[],select=$('#scheduleTerm');select.innerHTML=terms.map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')||'<option value="">当前学期</option>';select.value=cached.scheduleTerm||lastSchedulePayload.selectedTerm||'';select.disabled=!terms.length;$('#scheduleTitle').textContent=(lastSchedulePayload.selectedTerm||'当前学期')+' · 个人理论课表'}weekScheduleLoaded=Boolean(cached.weekScheduleLoaded);weekScheduleEvents=Array.isArray(cached.weekScheduleEvents)?cached.weekScheduleEvents:[];weekScheduleMeta=cached.weekScheduleMeta||{};if(weekScheduleLoaded)renderWeekSchedule();planLoaded=Boolean(cached.planLoaded);planItems=Array.isArray(cached.planItems)?cached.planItems:[];renderPlan();examsLoaded=Boolean(cached.examsLoaded);examItems=Array.isArray(cached.examItems)?cached.examItems:[];const examTerms=Array.isArray(cached.examTerms)?cached.examTerms:[],examSelect=$('#examTerm');examSelect.innerHTML=examTerms.map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')||'<option value="">当前学期</option>';examSelect.value=cached.examTerm||'';examSelect.disabled=!examTerms.length;renderExams();$('#authStatus').textContent=`正在查看本机缓存 · 有效至 ${cacheDate(cached.expiresAt)}`;$('#loginBtn').textContent='更新数据';$('#scheduleStatus').textContent=scheduleLoaded?'已载入缓存课表':'缓存中无学期课表';$('#planStatus').textContent=planLoaded?`已载入 ${planItems.length} 门缓存计划课程`:'缓存中无执行计划';$('#examStatus').textContent=examsLoaded?`已载入 ${examItems.length} 门缓存考试`:'缓存中无考试安排';return true}
+function persistDashboardCache(){const days=Number($('#cacheRetention')?.value)||7,savedAt=Date.now(),payload={version:1,savedAt,expiresAt:savedAt+days*86400000,days,grades,scheduleLoaded,lastSchedulePayload,weekScheduleLoaded,weekScheduleEvents,weekScheduleMeta,planLoaded,planItems,examsLoaded,examItems,scheduleTerm:$('#scheduleTerm')?.value||'',examTerm:$('#examTerm')?.value||'',examTerms:[...($('#examTerm')?.options||[])].map(option=>option.value).filter(Boolean)};try{localStorage.setItem(CACHE_KEY,JSON.stringify(payload));localStorage.setItem(CACHE_PREF_KEY,String(days))}catch{toast('本机存储空间不足，完整缓存未保存')}}
+  function restoreDashboardCache(){const cached=load(CACHE_KEY,null);if(!cached)return false;if(!cached.expiresAt||cached.expiresAt<=Date.now()){localStorage.removeItem(CACHE_KEY);return false}if(localStorage.getItem(STORAGE_KEY)===null&&Array.isArray(cached.grades)&&cached.grades.length){grades=cached.grades;save()}if(cached.lastSchedulePayload){lastSchedulePayload=cached.lastSchedulePayload;scheduleLoaded=renderSchedulePayload(lastSchedulePayload);const terms=lastSchedulePayload.terms||[],select=$('#scheduleTerm');select.innerHTML=terms.map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')||'<option value="">当前学期</option>';select.value=cached.scheduleTerm||lastSchedulePayload.selectedTerm||'';select.disabled=!terms.length;$('#scheduleTitle').textContent=(lastSchedulePayload.selectedTerm||'当前学期')+' · 个人理论课表'}weekScheduleLoaded=Boolean(cached.weekScheduleLoaded);weekScheduleEvents=Array.isArray(cached.weekScheduleEvents)?cached.weekScheduleEvents:[];weekScheduleMeta=cached.weekScheduleMeta||{};if(weekScheduleLoaded)renderWeekSchedule();planLoaded=Boolean(cached.planLoaded);planItems=Array.isArray(cached.planItems)?cached.planItems:[];renderPlan();examsLoaded=Boolean(cached.examsLoaded);examItems=Array.isArray(cached.examItems)?cached.examItems:[];const examTerms=Array.isArray(cached.examTerms)?cached.examTerms:[],examSelect=$('#examTerm');examSelect.innerHTML=examTerms.map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')||'<option value="">当前学期</option>';examSelect.value=cached.examTerm||'';examSelect.disabled=!examTerms.length;renderExams();$('#authStatus').textContent=`正在查看本机缓存 · 有效至 ${cacheDate(cached.expiresAt)}`;$('#loginBtn').textContent='更新数据';$('#scheduleStatus').textContent=scheduleLoaded?'已载入缓存课表':'缓存中无学期课表';$('#planStatus').textContent=planLoaded?`已载入 ${planItems.length} 门缓存计划课程`:'缓存中无执行计划';$('#examStatus').textContent=examsLoaded?`已载入 ${examItems.length} 门缓存考试`:'缓存中无考试安排';return true}
   function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
   function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2200)}
   function openModal(id){$('#'+id).classList.add('show')} function closeModal(id){$('#'+id).classList.remove('show')}
@@ -173,7 +196,7 @@
   function csvLine(line,delim){if(!delim)return line.split(/\s{2,}/);const out=[];let cur='',quote=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){if(quote&&line[i+1]==='"'){cur+='"';i++}else quote=!quote}else if(c===delim&&!quote){out.push(cur);cur=''}else cur+=c}out.push(cur);return out}
   function matchHeader(cell){const c=clean(cell).replace(/\s/g,'');for(const [key,names] of Object.entries(aliases))if(names.some(n=>c===n||c.includes(n)))return key;return null}
   function parseText(text){const lines=text.replace(/\r/g,'').split('\n').map(x=>x.trimEnd()).filter(x=>x.trim());if(!lines.length)return[];let headerIndex=-1,map={},delim=null;for(let i=0;i<Math.min(lines.length,12);i++){const d=detectDelimiter(lines[i]),cells=csvLine(lines[i],d),m={};cells.forEach((c,j)=>{const k=matchHeader(c);if(k&&m[k]===undefined)m[k]=j});if(m.name!==undefined&&(m.score!==undefined||m.credit!==undefined)){headerIndex=i;map=m;delim=d;break}}if(headerIndex<0)throw new Error('没有识别到表头，请确保包含课程名称、成绩和学分');const result=[];for(let i=headerIndex+1;i<lines.length;i++){const cells=csvLine(lines[i],delim);if(cells.length<2)continue;const r={};Object.entries(map).forEach(([k,j])=>r[k]=cells[j]);if(clean(r.name)&&!matchHeader(r.name))result.push(normalize(r))}return result}
-  function mergeRows(rows){let added=0,updated=0;rows.forEach(r=>{const idx=grades.findIndex(x=>(r.code&&x.code===r.code&&x.year===r.year&&x.term===r.term)||(!r.code&&x.name===r.name&&x.year===r.year&&x.term===r.term));if(idx>=0){grades[idx]={...grades[idx],...r,id:grades[idx].id};updated++}else{grades.push(r);added++}});save();render();toast(`已导入 ${added} 门，更新 ${updated} 门课程`)}
+  function mergeRows(rows){let added=0,updated=0;rows.forEach(r=>{const idx=grades.findIndex(x=>(r.code&&x.code===r.code&&x.year===r.year&&x.term===r.term)||(!r.code&&x.name===r.name&&x.year===r.year&&x.term===r.term));if(idx>=0){grades[idx]={...grades[idx],...r,id:grades[idx].id,officialUntil:r.officialUntil&&grades[idx].officialUntil?r.officialUntil:undefined};updated++}else{grades.push(r);added++}});save();render();toast(`已导入 ${added} 门，更新 ${updated} 门课程`)}
   function exportCsv(){const rows=filtered();if(!rows.length)return toast('当前没有可导出的数据');const headers=['学年','学期','课程代码','课程名称','课程性质','学分','成绩','绩点'];const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv='\ufeff'+[headers,...rows.map(r=>[r.year,r.term,r.code,r.name,r.nature,r.credit,r.score,fmt(calcGpa(r))])].map(x=>x.map(esc).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='成绩明细_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
   function edit(row){$('#editTitle').textContent=row?'编辑课程成绩':'添加课程成绩';$('#editId').value=row?.id||'';$('#editYear').value=row?.year||guessYear();$('#editTerm').value=row?.term||'1';$('#editCode').value=row?.code||'';$('#editNature').value=row?.nature||'必修';$('#editName').value=row?.name||'';$('#editCredit').value=row?.credit??'';$('#editScore').value=row?.score||'';$('#editGpa').value=row?.gpa??'';openModal('editModal')}
   function guessYear(){const d=new Date(),y=d.getMonth()>=7?d.getFullYear():d.getFullYear()-1;return y+'-'+(y+1)}
@@ -189,9 +212,29 @@
   function correctDottedCaptchaI(text,image){if(!text.includes('1'))return text;const canvas=captchaCanvas(image),context=canvas.getContext('2d',{willReadFrequently:true}),{data,width,height}=context.getImageData(0,0,canvas.width,canvas.height);return [...text].map((character,index)=>{if(character!=='1')return character;const start=Math.max(0,Math.floor(width*(.02+.23*index))),end=Math.min(width,Math.ceil(width*(index===3?.98:.02+.23*(index+1)))),minimum=Math.max(2,Math.round((end-start)*.1)),active=[];for(let y=2;y<height-2;y++){let count=0;for(let x=start;x<end;x++){const offset=(y*width+x)*4,red=data[offset],green=data[offset+1],blue=data[offset+2];if(Math.max(red,green,blue)-Math.min(red,green,blue)>=15&&Math.min(red,green,blue)<220)count++}if(count>=minimum)active.push(y)}const groups=[];for(const y of active){const last=groups.at(-1);if(!last||y>last.at(-1)+1)groups.push([y]);else last.push(y)}return groups.length>=2&&groups[0].length<=6&&groups.at(-1).length>=8?'i':'1'}).join('')}
   async function recognizeCaptcha(){if(window.__disableCaptchaOcr||!$('#captchaOcrToggle').checked)return setLoginProgress('请输入账号、密码和图片验证码');const run=++captchaOcrRun,input=$('#loginCaptcha'),image=$('#loginCaptchaImg'),snapshot=captchaCanvas(image);setLoginProgress(captchaOcrWorkerPromise?'正在识别图片验证码…':'首次加载本地 OCR 引擎，请稍候…');try{const worker=await getCaptchaOcrWorker();if(run!==captchaOcrRun)return;const rawResult=await worker.recognize(snapshot);let result=rawResult,text=normalizeCaptchaText(rawResult?.data?.text);if(text.length!==4){const cleanResult=await worker.recognize(captchaCanvas(snapshot,true)),cleanText=normalizeCaptchaText(cleanResult?.data?.text);if(cleanText.length===4||Math.abs(cleanText.length-4)<Math.abs(text.length-4)){result=cleanResult;text=cleanText}}if(run!==captchaOcrRun)return;if(text.length===4){text=correctDottedCaptchaI(text,snapshot);input.value=text;const confidence=Number(result?.data?.confidence)||0;setLoginProgress(`已自动识别：${text}（请核对）`,confidence>=55?'success':'')}else{input.value='';setLoginProgress(text?'识别结果不是 4 位，请手动输入或点击图片刷新':'未能可靠识别，请手动输入或点击图片刷新','error')}}catch{if(run===captchaOcrRun)setLoginProgress('自动识别暂不可用，请手动输入或点击图片刷新','error')}}
   function refreshCaptcha(){if(!requireApi())return;captchaOcrRun++;$('#loginCaptcha').value='';setLoginProgress('正在加载图片验证码…');$('#loginCaptchaImg').src='/api/captcha?t='+Date.now()}
-  function openDirectLogin(){if(!requireApi())return;refreshCaptcha();openModal('loginModal');setTimeout(()=>$('#loginAccount').focus(),80)}
-  async function apiRequest(path,options={}){const response=await fetch(path,{credentials:'same-origin',cache:'no-store',...options});let data=null;try{data=await response.json()}catch{}if(!response.ok||!data?.ok)throw new Error(data?.error||`服务请求失败：HTTP ${response.status}`);return data}
-  function gradeRowsFromHtml(html){const doc=new DOMParser().parseFromString(html,'text/html');if(doc.querySelector('#loginForm'))throw new Error('登录会话已失效，请重新登录');let best='';for(const table of doc.querySelectorAll('table')){const text=[...table.rows].map(r=>[...r.cells].map(c=>clean(c.textContent)).join('\t')).join('\n');if(/课程名称|课程名/.test(text)&&/成绩/.test(text)&&text.length>best.length)best=text}if(!best)return[];return parseText(best)}
+  function openDirectLogin(){if(!requireApi()||syncBusy)return;if(!$('#logoutBtn').hidden){void syncDashboard();return}refreshCaptcha();openModal('loginModal');setTimeout(()=>$('#loginAccount').focus(),80)}
+  async function apiRequest(path,options={}){const response=await fetch(path,{credentials:'same-origin',cache:'no-store',...options});let data=null;try{data=await response.json()}catch{}if(!response.ok||!data?.ok)throw Object.assign(new Error(data?.error||`服务请求失败：HTTP ${response.status}`),{status:response.status});return data}
+  function gradeRowsFromHtml(html,termHint){
+    const table=new DOMParser().parseFromString(html,'text/html').querySelector('table');
+    if(!table)throw new Error('成绩表格式未识别（GRADE_TABLE）');
+    let columns=null;const result=[];
+    for(const row of table.rows){
+      const cells=Array.from(row.cells,cell=>clean(cell.textContent));
+      if(!columns){
+        const headers=cells.map(value=>value.replace(/\s/g,''));
+        const fields=headers.map(header=>Object.keys(aliases).find(key=>aliases[key].includes(header)));
+        if(fields.includes('name')&&fields.includes('score'))columns=fields;
+        continue;
+      }
+      if(cells.length<Math.max(columns.indexOf('name'),columns.indexOf('score'))+1)continue;
+      const data={};columns.forEach((field,index)=>{if(field&&data[field]===undefined)data[field]=cells[index]});
+      if(!data.name||aliases.name.includes(data.name))continue;
+      if(!data.term)data.term=termHint;
+      result.push(normalize(data));
+    }
+    if(!columns)throw new Error('成绩表头未识别（GRADE_HEADERS）');
+    return result;
+  }
   function scheduleCellText(cell){const clone=cell.cloneNode(true);clone.querySelectorAll('br').forEach(node=>node.replaceWith('\n'));clone.querySelectorAll('div,p,li').forEach(node=>node.append('\n'));return String(clone.textContent||'').replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n').trim()}
   function scheduleTitleValue(element,pattern){for(const node of element.querySelectorAll('[title]'))if(pattern.test(clean(node.getAttribute('title'))))return clean(node.textContent);return''}
   function scheduleLabelValue(lines,label){const index=lines.findIndex(line=>line.startsWith(label));if(index<0)return'';const inline=clean(lines[index].slice(label.length).replace(/^[:：]/,''));return inline||clean(lines[index+1]||'')}
@@ -253,25 +296,92 @@
   async function openReminderModal(){openModal('reminderModal');$('#reminderEmail').value=localStorage.getItem(REMINDER_EMAIL_KEY)||'';try{const config=await apiRequest('/api/reminders/config');$('#reminderSubscribeBtn').disabled=!config.configured;if(!config.configured){setReminderStatus('邮件服务正在配置中，暂时不能新建提醒。','error');return}}catch(error){$('#reminderSubscribeBtn').disabled=true;setReminderStatus(error.message,'error');return}await refreshReminderStatus()}
   async function subscribeReminders(){const button=$('#reminderSubscribeBtn'),email=clean($('#reminderEmail').value),leads=$$('input[name="reminderLead"]:checked').map(input=>Number(input.value)),exams=reminderExams();if(!email)return setReminderStatus('请输入接收邮箱。','error');if(!leads.length)return setReminderStatus('请至少选择一个提醒时间。','error');if(!examsLoaded)return setReminderStatus('请先登录并获取一次考试安排；即使当前为 0 门，也可以订阅每日检查。','error');button.disabled=true;setReminderStatus('正在创建提醒、启用每日检查并发送验证邮件…');try{const data=await apiRequest('/api/reminders/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,leads,exams})});localStorage.setItem(REMINDER_TOKEN_KEY,data.token);localStorage.setItem(REMINDER_EMAIL_KEY,email);$('#reminderDisableBtn').hidden=false;$('#reminderDeleteBtn').hidden=false;setReminderStatus(`验证邮件已发送到 ${email}；确认后会每天自动检查新考试安排。`,'success')}catch(error){setReminderStatus(error.message,'error')}finally{button.disabled=false}}
   async function mutateReminder(action){const token=localStorage.getItem(REMINDER_TOKEN_KEY);if(!token)return;const verb=action==='delete'?'彻底删除邮箱和全部提醒数据':'停用后续邮件提醒';if(!confirm(`确定要${verb}吗？`))return;try{await apiRequest('/api/reminders/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});if(action==='delete'){localStorage.removeItem(REMINDER_TOKEN_KEY);localStorage.removeItem(REMINDER_EMAIL_KEY);$('#reminderDisableBtn').hidden=true;$('#reminderDeleteBtn').hidden=true;setReminderStatus('提醒数据已彻底删除。','success')}else setReminderStatus('提醒已停用。','success')}catch(error){setReminderStatus(error.message,'error')}}
-  async function fetchAllOfficialGrades(){
-    setLoginProgress('登录成功，正在自动获取全部学期成绩…','success');
-    const payload=await apiRequest('/api/grades'),all=[];
-    for(const page of payload.pages||[])all.push(...gradeRowsFromHtml(page.table||''));
-    if(!all.length)throw new Error('登录成功，但成绩接口没有返回课程数据');
-    const unique=[];for(const row of all){const key=[row.year,row.term,row.code||row.name].join('|');const at=unique.findIndex(x=>x._key===key);if(at>=0)unique[at]={...row,_key:key};else unique.push({...row,_key:key})}
-    mergeRows(unique.map(({_key,...row})=>row));$('#authStatus').textContent=`已同步 ${unique.length} 门课程`;$('#loginBtn').hidden=true;$('#logoutBtn').hidden=false;setLoginProgress('成绩获取完成，正在同步课表、考试安排与执行计划…','success');let scheduleCount=0,planSynced=false,examsSynced=false;try{if(await loadSchedule())scheduleCount++}catch{}try{if(await loadWeekSchedule())scheduleCount++}catch{}try{examsSynced=await loadExams()}catch{}try{planSynced=await loadPlan()}catch{}persistDashboardCache();const scheduleMessage=scheduleCount===2?'，两种课表均已同步':scheduleCount?'，部分课表已同步':'，课表可在“我的课表”中重试',examMessage=examsSynced?'，考试安排已同步':'，考试安排可在对应页面重试',planMessage=planSynced?'，执行计划已同步':'，执行计划可在对应页面重试';setLoginProgress(`完成：已获取 ${unique.length} 门成绩，覆盖 ${payload.terms?.length||0} 个学期${scheduleMessage}${examMessage}${planMessage}`,'success');setTimeout(()=>closeModal('loginModal'),900)
+  function resetDashboardView(){
+    grades=load(STORAGE_KEY,[]);scheduleLoaded=weekScheduleLoaded=planLoaded=examsLoaded=false;
+    lastSchedulePayload=null;weekScheduleEvents=[];weekScheduleMeta={};planItems=[];examItems=[];
+    renderSchedulePayload({});hideSchedulePopover();renderWeekSchedule();
+    for(const id of ['scheduleTerm','examTerm']){const select=$('#'+id);select.innerHTML='<option value="">当前学期</option>';select.disabled=true}
+    $('#scheduleTitle').textContent='个人理论课表';$('#examTitle').textContent='个人考试安排';
+    $('#reminderEmail').value='';$('#reminderStatus').textContent='请先获取考试安排。';
+    $('#scheduleStatus').textContent=$('#planStatus').textContent=$('#examStatus').textContent='尚未同步';
+    restoreDashboardCache();render();renderPlan();renderExams();
   }
+  async function selectAccountCache(account){
+    // Separate on-device snapshots without retaining the login name or assigning legacy imports to a student.
+    let salt=localStorage.getItem('xaut-device-salt');
+    if(!salt){salt=crypto.randomUUID();localStorage.setItem('xaut-device-salt',salt)}
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+account));
+    const scope=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+    pruneAccountSnapshots();useCacheScope(scope);localStorage.setItem(SCOPE_KEY,scope);resetDashboardView();
+  }
+  async function fetchAllOfficialGrades(){
+    const payload=await apiRequest('/api/grades'),unique=new Map();
+    for(const page of payload.pages||[])for(const row of gradeRowsFromHtml(page.table||'',page.term))unique.set([row.year,row.term,row.code||row.name].join('|'),row);
+    if(!unique.size){
+      if(payload.empty===true)return '教务系统暂无已发布成绩'+(grades.length?'（保留本机已有成绩）':'');
+      throw new Error('成绩表未识别到课程行（GRADE_ROWS）');
+    }
+    const officialUntil=Date.now()+(Number($('#cacheRetention').value)||7)*86400000;
+    mergeRows([...unique.values()].map(row=>({...row,officialUntil})));return `已同步 ${unique.size} 门课程成绩`;
+  }
+  function setAuthenticated(value){
+    $('#loginBtn').hidden=value;$('#logoutBtn').hidden=!value;
+    if(!value){$('#retryGradesBtn').hidden=true;$('#loginBtn').textContent='登录并更新'}
+    updateLegacyButton();
+  }
+  async function syncDashboard(gradesOnly=false){
+    if(syncBusy)return;
+    syncBusy=true;$('#retryGradesBtn').disabled=$('#logoutBtn').disabled=true;
+    const status=$('#authStatus');
+    let gradeText='',failed=false;
+    try{
+      setLoginProgress('已登录，正在读取成绩…');status.textContent='正在同步成绩…';
+      try{gradeText=await fetchAllOfficialGrades()}catch(error){if(error.status===401)throw error;failed=true;gradeText='成绩未更新：'+error.message}
+      const remaining=[];
+      if(!gradesOnly){
+        setLoginProgress(gradeText+'；正在同步课表、考试和执行计划…');
+        // These requests renew the same session cookie: keep them sequential, but isolate each failure.
+        for(const [name,request] of [['学期课表',loadSchedule],['本周课表',loadWeekSchedule],['考试安排',loadExams],['执行计划',loadPlan]]){
+          try{if(!await request())remaining.push(name)}catch(error){if(error.status===401)throw error;remaining.push(name)}
+        }
+      }
+      // Successful module loads save their own snapshots. A failed retry must not extend the cache.
+      if(!failed)persistDashboardCache();
+      status.textContent=gradeText+(remaining.length?'；未更新：'+remaining.join('、'):'');
+      $('#retryGradesBtn').hidden=!failed;
+      setLoginProgress(status.textContent,failed||remaining.length?'error':'success');
+      closeModal('loginModal');
+    }catch(error){
+      if(error.status===401){setAuthenticated(false);closeModal('loginModal')}
+      status.textContent=error.message;setLoginProgress(error.message,'error');toast(error.message);
+    }finally{syncBusy=false;$('#retryGradesBtn').disabled=$('#logoutBtn').disabled=false}
+  }
+  $('#retryGradesBtn').onclick=()=>syncDashboard(true);
   ['importBtn','sideImport'].forEach(id=>$('#'+id).onclick=()=>openModal('importModal'));['exportBtn','sideExport'].forEach(id=>$('#'+id).onclick=exportCsv);$('#loginBtn').onclick=openDirectLogin;$('#analysisLoginBtn').onclick=openDirectLogin;$('#scheduleLoginBtn').onclick=openDirectLogin;$('#planLoginBtn').onclick=openDirectLogin;$('#examLoginBtn').onclick=openDirectLogin;$('#integratedLoginBtn').onclick=()=>{closeModal('importModal');openDirectLogin()};$('#settingsBtn').onclick=()=>openModal('settingsModal');$('#addBtn').onclick=()=>edit(null);
   $$('[data-view]').forEach(item=>{item.onclick=()=>switchView(item.dataset.view);item.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();switchView(item.dataset.view)}}});
   $('#loginCaptchaImg').onclick=refreshCaptcha;$('#loginCaptchaImg').onload=recognizeCaptcha;$('#loginCaptchaImg').onerror=()=>{captchaOcrRun++;setLoginProgress('验证码加载失败，请点击图片重试','error')};$('#captchaOcrToggle').onchange=()=>{$('#captchaOcrToggle').checked&&$('#loginCaptchaImg').complete?recognizeCaptcha():(captchaOcrRun++,setLoginProgress('请输入账号、密码和图片验证码'))};$('#loginCaptcha').addEventListener('input',event=>{if(event.isTrusted)captchaOcrRun++});
-  $('#directLoginForm').onsubmit=async e=>{e.preventDefault();if(!requireApi())return;captchaOcrRun++;const button=$('#loginSubmitBtn'),account=clean($('#loginAccount').value),password=$('#loginPassword').value,captcha=clean($('#loginCaptcha').value);button.disabled=true;setLoginProgress('正在验证账号和验证码…');try{await apiRequest('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account,password,captcha})});$('#loginPassword').value='';await fetchAllOfficialGrades()}catch(error){$('#loginPassword').value='';refreshCaptcha();setLoginProgress(error.message||'登录或成绩获取失败','error');$('#loginCaptcha').focus()}finally{button.disabled=false}};
+  $('#directLoginForm').onsubmit=async e=>{
+    e.preventDefault();const button=$('#loginSubmitBtn');if(button.disabled||!requireApi())return;
+    captchaOcrRun++;const account=clean($('#loginAccount').value),password=$('#loginPassword').value,captcha=clean($('#loginCaptcha').value);
+    button.disabled=true;setLoginProgress('正在验证账号和验证码…');
+    try{
+      try{await apiRequest('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account,password,captcha})})}
+      catch(error){refreshCaptcha();setLoginProgress(error.message,'error');$('#loginCaptcha').focus();return}
+      $('#loginPassword').value='';await selectAccountCache(account);setAuthenticated(true);await syncDashboard();
+    }catch(error){setLoginProgress(error.message,'error')}finally{$('#loginPassword').value='';button.disabled=false}
+  };
   const scheduleWrap=$('#scheduleView');scheduleWrap.addEventListener('pointerover',e=>{const card=e.target.closest('.course-card,.week-course-card');if(card&&!card.contains(e.relatedTarget))showSchedulePopover(card)});scheduleWrap.addEventListener('pointerout',e=>{const card=e.target.closest('.course-card,.week-course-card');if(card&&!card.contains(e.relatedTarget))hideSchedulePopover()});scheduleWrap.addEventListener('focusin',e=>{const card=e.target.closest('.course-card,.week-course-card');if(card)showSchedulePopover(card)});scheduleWrap.addEventListener('focusout',e=>{if(!e.relatedTarget?.closest?.('.course-card,.week-course-card'))hideSchedulePopover()});scheduleWrap.addEventListener('click',e=>{const cycle=e.target.closest('[data-course-cycle]');if(cycle){const stack=cycle.closest('.course-stack'),cards=[...stack.querySelectorAll('.course-card')],current=Number(stack.dataset.active)||0,next=(current+Number(cycle.dataset.courseCycle)+cards.length)%cards.length;cards[current].hidden=true;cards[next].hidden=false;stack.dataset.active=String(next);stack.querySelector('.course-switcher span').textContent=`${next+1} / ${cards.length}`;hideSchedulePopover();return}const card=e.target.closest('.course-card,.week-course-card');if(card)showSchedulePopover(card)});document.addEventListener('keydown',e=>{if(e.key==='Escape')hideSchedulePopover()});
   $$('[data-schedule-mode]').forEach(button=>button.onclick=()=>setScheduleMode(button.dataset.scheduleMode));$('#scheduleTerm').onchange=e=>loadSchedule(e.target.value).catch(error=>toast(error.message));$('#scheduleRefreshBtn').onclick=()=>{const task=scheduleMode==='week'?loadWeekSchedule():loadSchedule($('#scheduleTerm').value);task.catch(error=>toast(error.message))};
   $('#scheduleIcsBtn').onclick=exportScheduleIcs;
   $('#scheduleExportBtn').onclick=()=>{if(!scheduleLoaded)return toast('请先登录并获取课表');switchView('schedule');setTimeout(()=>window.print(),80)};
   ['planTermFilter','planNatureFilter'].forEach(id=>$('#'+id).onchange=renderPlan);$('#planSearchInput').oninput=renderPlan;$('#planResetBtn').onclick=()=>{$('#planTermFilter').value='all';$('#planNatureFilter').value='all';$('#planSearchInput').value='';renderPlan()};$('#planRefreshBtn').onclick=()=>loadPlan().catch(error=>toast(error.message));$('#planExportBtn').onclick=exportPlanCsv;
   $('#examTerm').onchange=e=>loadExams(e.target.value).catch(error=>toast(error.message));$('#examSearchInput').oninput=renderExams;$('#examRefreshBtn').onclick=()=>loadExams($('#examTerm').value).catch(error=>toast(error.message));$('#examExportBtn').onclick=exportExamCsv;$('#examReminderBtn').onclick=openReminderModal;$('#reminderSubscribeBtn').onclick=subscribeReminders;$('#reminderDisableBtn').onclick=()=>mutateReminder('disable');$('#reminderDeleteBtn').onclick=()=>mutateReminder('delete');
-  $('#logoutBtn').onclick=async()=>{try{await apiRequest('/api/logout',{method:'POST'});$('#authStatus').textContent='已退出，查询结果仍保存在当前设备';$('#logoutBtn').hidden=true;$('#loginBtn').hidden=false;scheduleLoaded=false;scheduleEvents=[];weekScheduleLoaded=false;weekScheduleEvents=[];weekScheduleMeta={};planLoaded=false;planItems=[];examsLoaded=false;examItems=[];$('#scheduleTableWrap').replaceChildren();$('#weekDayGrid').replaceChildren();$('#todayCourseList').innerHTML='<div class="week-empty">请先登录并获取本周课表</div>';$('#scheduleEmpty').style.display='block';$('#weekScheduleEmpty').style.display='block';renderPlan();renderExams();restoreDashboardCache();toast('已退出教务系统，会继续显示本机缓存')}catch(error){toast(error.message)}};
+  $('#logoutBtn').onclick=async()=>{try{await apiRequest('/api/logout',{method:'POST'});setAuthenticated(false);resetDashboardView();updateLegacyButton();$('#authStatus').textContent='已退出，正在查看本机数据';toast('已退出教务系统')}catch(error){toast(error.message)}};
+  // Legacy imports are deliberately not assigned to the first account that logs in after upgrading.
+  const legacyButton=document.createElement('button');legacyButton.className='btn btn-ghost btn-sm';
+  legacyButton.textContent='查看旧版本机数据';$('#loginBtn').after(legacyButton);
+  function updateLegacyButton(){legacyButton.hidden=!$('#logoutBtn').hidden||!localStorage.getItem(SCOPE_KEY)||!['xaut-grade-dashboard-v2','xaut-dashboard-cache-v1','xaut-reminder-token-v1'].some(key=>localStorage.getItem(key))}
+  legacyButton.onclick=()=>{localStorage.removeItem(SCOPE_KEY);useCacheScope('');resetDashboardView();updateLegacyButton();$('#authStatus').textContent='正在查看旧版本机数据（未关联账号）'};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&weekScheduleLoaded)renderWeekSchedule()});window.addEventListener('focus',()=>{if(weekScheduleLoaded)renderWeekSchedule()});
   ['yearFilter','termFilter','natureFilter'].forEach(id=>$('#'+id).onchange=render);$('#searchInput').oninput=render;$('#resetBtn').onclick=()=>{$('#yearFilter').value='all';$('#termFilter').value='all';$('#natureFilter').value='all';$('#searchInput').value='';render()};
   $('#parseBtn').onclick=()=>{try{const rows=parseText($('#pasteInput').value);if(!rows.length)throw new Error('未识别到课程数据');mergeRows(rows);$('#pasteInput').value='';closeModal('importModal')}catch(e){toast(e.message)}};
@@ -280,7 +390,7 @@
   $('#clearBtn').onclick=()=>{if(!grades.length)return;if(confirm('确定清空全部成绩吗？此操作不可撤销。')){grades=[];save();render();toast('成绩数据已清空')}};
   $('#gradeBody').onclick=e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.classList.contains('edit'))edit(grades.find(x=>x.id===id));if(e.target.classList.contains('del')&&confirm('删除这门课程？')){grades=grades.filter(x=>x.id!==id);save();render();toast('已删除')}};
   $('#editForm').onsubmit=e=>{e.preventDefault();const row=normalize({id:$('#editId').value||uid(),year:$('#editYear').value,term:$('#editTerm').value,code:$('#editCode').value,name:$('#editName').value,nature:$('#editNature').value,credit:$('#editCredit').value,score:$('#editScore').value,gpa:$('#editGpa').value});const idx=grades.findIndex(x=>x.id===row.id);if(idx>=0)grades[idx]=row;else grades.push(row);save();render();closeModal('editModal');toast('课程已保存')};
-  $('#cacheRetention').value=['7','30'].includes(localStorage.getItem(CACHE_PREF_KEY))?localStorage.getItem(CACHE_PREF_KEY):'7';$('#cacheRetention').onchange=e=>localStorage.setItem(CACHE_PREF_KEY,e.target.value);$('#gpaScheme').value=settings.scheme;$('#gpaScheme').onchange=e=>{settings.scheme=e.target.value;save();render()};restoreDashboardCache();render();
+  $('#cacheRetention').value=['7','30'].includes(localStorage.getItem(CACHE_PREF_KEY))?localStorage.getItem(CACHE_PREF_KEY):'7';$('#cacheRetention').onchange=e=>localStorage.setItem(CACHE_PREF_KEY,e.target.value);$('#gpaScheme').value=settings.scheme;$('#gpaScheme').onchange=e=>{settings.scheme=e.target.value;save();render()};restoreDashboardCache();render();updateLegacyButton();
 })();
 </script>
 </body>

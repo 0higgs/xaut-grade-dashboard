@@ -308,9 +308,16 @@ async function handleLogin(request, env) {
   }, state.cookies, env);
 
   const html = await result.text();
-  if (isLoginPage(html)) {
-    const message = extractLoginMessage(html) || '登录失败，请检查账号、密码和验证码';
-    throw httpError(401, message);
+  if (!confirmedStudentLogin(html)) {
+    // Some versions return a redirect script or a generic shell after the POST.
+    // Only probe a known same-origin, read-only student page; never replay the password.
+    const home = await upstreamRequest('/jsxsd/framework/xsdPerson_10700.htmlx', {
+      method: 'GET', headers: { Accept: 'text/html,application/xhtml+xml' }
+    }, state.cookies, env);
+    const homeHtml = await home.text();
+    if (!confirmedStudentLogin(homeHtml)) {
+      throw httpError(502, '无法确认教务登录状态：未识别到个人中心，请先在学校官网确认能否登录（AUTH_PAGE_UNKNOWN）');
+    }
   }
 
   const token = await encryptSession({
@@ -331,46 +338,55 @@ async function handleGrades(request, env) {
   const formHtml = await formResult.text();
   if (isLoginPage(formHtml)) throw httpError(401, '登录会话已失效，请重新登录');
 
-  const discoveredTerms = parseAcademicTerms(formHtml).slice(0, MAX_TERMS);
-  const targets = discoveredTerms.length ? discoveredTerms : [''];
+  const form = parseGradeForm(formHtml);
+  if (!form.terms.length) checkGradeNotice(formHtml);
+  if (form.terms.length > MAX_TERMS) throw httpError(502, '成绩查询返回的学期数超过支持范围，未覆盖原成绩');
+  const discoveredTerms = form.terms.map(term => term.label);
+  const targets = form.terms.length ? form.terms : [{ value: '', label: '' }];
   const pages = [];
+  let unknown = 0;
 
   for (let index = 0; index < targets.length; index += 3) {
     const batch = targets.slice(index, index + 3);
     const results = await Promise.all(batch.map(async term => {
-      const body = new URLSearchParams({ kksj: term, kcxz: '', kcmc: '', xsfs: 'all' });
-      const result = await upstreamRequest('/jsxsd/kscj/cjcx_list', {
-        method: 'POST',
+      const body = new URLSearchParams(form.defaults);
+      body.set(form.termField, term.value);
+      const isGet = form.method === 'GET';
+      const result = await upstreamRequest('/jsxsd/kscj/cjcx_list' + (isGet ? '?' + body : ''), {
+        method: form.method,
         headers: {
           Accept: 'text/html,application/xhtml+xml',
           'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
           Referer: `${upstreamOrigin(env)}/jsxsd/kscj/cjcx_frm`
         },
-        body: body.toString()
+        body: isGet ? undefined : body.toString()
       }, state.cookies, env);
-      const html = await result.text();
-      if (isLoginPage(html)) throw httpError(401, '登录会话已失效，请重新登录');
-      return { term, table: findGradeTable(html) };
+      return { term: term.label, ...parseGradeResult(await result.text()) };
     }));
     for (const result of results) {
-      if (result.table) pages.push(result);
+      if (result.table) pages.push({ term: result.term, table: result.table });
+      else if (!result.empty) unknown++;
     }
   }
 
-  if (!pages.length) {
+  if (unknown && !discoveredTerms.length) {
+    // Some versions expose the all-terms table directly on the list URL.
     const fallback = await upstreamRequest('/jsxsd/kscj/cjcx_list', {
       method: 'GET', headers: { Accept: 'text/html,application/xhtml+xml' }
     }, state.cookies, env);
-    const html = await fallback.text();
-    const table = findGradeTable(html);
-    if (table) pages.push({ term: '', table });
+    const result = parseGradeResult(await fallback.text());
+    if (result.table) pages.push({ term: '', table: result.table });
+    if (result.table || result.empty) unknown = 0;
+  }
+  if (unknown) {
+    throw httpError(502, `教务成绩页格式未识别（学期选项 ${discoveredTerms.length}，未识别结果 ${unknown}）；未覆盖原成绩`);
   }
 
   const token = await encryptSession({
     cookies: state.cookies,
     exp: Date.now() + SESSION_TTL_SECONDS * 1000
   }, env);
-  return jsonResponse({ ok: true, terms: discoveredTerms, pages }, 200, {
+  return jsonResponse({ ok: true, terms: discoveredTerms, pages, empty: !pages.length }, 200, {
     'Set-Cookie': sessionCookie(token, request)
   });
 }
@@ -592,14 +608,50 @@ async function readResponseBody(response) {
   return combined;
 }
 
-function parseAcademicTerms(html) {
-  const select = html.match(/<select\b[^>]*(?:name|id)=["']kksj["'][^>]*>[\s\S]*?<\/select>/i)?.[0] || '';
-  const terms = [];
-  for (const match of select.matchAll(/<option\b[^>]*value=["']([^"']*)["'][^>]*>/gi)) {
-    const value = decodeHtml(match[1]).trim();
-    if (/^20\d{2}\D+20\d{2}\D+[123]$/.test(value) && !terms.includes(value)) terms.push(value);
+function gradeAttributes(raw) {
+  const attrs = Object.create(null);
+  for (const m of raw.matchAll(/([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>\x60]+)))?/g)) {
+    attrs[m[1].toLowerCase()] = decodeHtml(m[2] ?? m[3] ?? m[4] ?? '');
   }
-  return terms;
+  return attrs;
+}
+
+function parseGradeForm(html) {
+  const defaults = new URLSearchParams({ kcxz: '', kcmc: '', xsfs: 'all' });
+  const forms = [...html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)];
+  const form = forms.find(m => /(?:^|\/)cjcx_list(?:[?#].*)?$/i.test(gradeAttributes(m[1]).action || ''))
+    || forms.find(m => /\bkksj\b/i.test(m[2]));
+  const content = form?.[2] ?? html;
+  const method = form && /^get$/i.test(gradeAttributes(form[1]).method || '') ? 'GET' : 'POST';
+  // Carry hidden search fields from the official results form, never submit to an HTML-supplied URL.
+  if (form) for (const m of content.matchAll(/<input\b([^>]*)>/gi)) {
+    const a = gradeAttributes(m[1]);
+    if (a.type?.toLowerCase() === 'hidden' && a.name && !('disabled' in a)) defaults.set(a.name, a.value || '');
+  }
+  const selects = [...content.matchAll(/<select\b([^>]*)>([\s\S]*?)<\/select>/gi)].map(m => {
+    const a = gradeAttributes(m[1]);
+    const options = [...m[2].matchAll(/<option\b([^>]*)>([\s\S]*?)(?=<option\b|<\/option>|$)/gi)].flatMap(o => {
+      const attr = gradeAttributes(o[1]), text = stripHtml(o[2]);
+      return 'disabled' in attr ? [] : [{ value: attr.value ?? text, text, selected: 'selected' in attr }];
+    });
+    return { name: a.name || a.id, disabled: 'disabled' in a, options };
+  }).filter(s => s.name && !s.disabled);
+  const termPattern = /^(20\d{2})\s*[-–/]\s*(20\d{2})\s*(?:[-–/]|学年\s*第?)\s*([123])(?:学期)?$/;
+  const termLabel = o => (termPattern.exec(o.value.trim()) || termPattern.exec(o.text.trim()))?.slice(1).join('-');
+  const termSelect = selects.find(s => /^(?:kksj|xnxq01id|xnxqid)$/i.test(s.name))
+    || selects.find(s => s.options.some(o => termLabel(o)));
+  for (const s of selects) {
+    if (s === termSelect) continue;
+    const all = s.options.find(o => o.value === 'all' || /^(?:全部|所有)$/.test(o.text));
+    const chosen = all || s.options.find(o => o.selected) || s.options[0];
+    if (chosen) defaults.set(s.name, chosen.value);
+  }
+  const terms = [];
+  for (const o of termSelect?.options || []) {
+    const label = termLabel(o);
+    if (label && o.value && !terms.some(t => t.value === o.value)) terms.push({ label, value: o.value });
+  }
+  return { termField: termSelect?.name || 'kksj', terms, defaults, method };
 }
 
 function parseScheduleTerms(html) {
@@ -876,24 +928,87 @@ function findScheduleTables(html) {
   return matches;
 }
 
-function findGradeTable(html) {
-  const byId = html.match(/<table\b[^>]*id=["']dataList["'][^>]*>[\s\S]*?<\/table>/i)?.[0];
-  if (byId && /课程名称|课程名/.test(byId) && /成绩/.test(byId)) return byId;
-  let best = '';
-  for (const match of html.matchAll(/<table\b[^>]*>[\s\S]*?<\/table>/gi)) {
-    const table = match[0];
-    if ((/课程名称|课程名/.test(table)) && /成绩/.test(table) && table.length > best.length) best = table;
+function checkGradeNotice(html) {
+  const text = stripHtml(html.replace(/<!--[\s\S]*?-->|<(script|style|head)\b[^>]*>[\s\S]*?<\/\1>/gi, '')).replace(/\s/g, '');
+  if (/(?:请先|须先|必须先)(?:完成|进行)?(?:网上|教学|学生)?评教|(?:尚未|还未|未完成)(?:教学|网上|学生)?评教.{0,16}(?:不能|无法|不允许|不可)(?:查看|查询)成绩/.test(text)) {
+    throw httpError(502, '教务系统要求先完成评教，暂时不能查询成绩');
   }
-  return best;
+  if (/成绩查询(?:功能|服务)?(?:尚未开放|暂未开放|暂不开放|暂未开启|已关闭)|(?:当前|现在)?不在成绩查询(?:开放)?时间(?:段|范围)?(?:内)?/.test(text)) {
+    throw httpError(502, '教务系统暂未开放成绩查询，请在开放后重试');
+  }
+}
+
+function parseGradeResult(html) {
+  if (isLoginPage(html)) throw httpError(401, '登录会话已失效，请重新登录');
+  // Don't read strings in scripts as either a grade or an explicit "no records" message.
+  const body = html.replace(/<!--[\s\S]*?-->|<(script|style|head)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  const noData = /^(?:暂无(?:成绩(?:数据|记录)?|数据|记录)|无(?:成绩|数据|记录)|未查询到(?:相关|符合条件的)?(?:成绩|数据|记录)|没有(?:查询到)?(?:相关|符合条件的)?(?:成绩|数据|记录)|共0条(?:记录)?)[。！!]?$/;
+  const compact = s => s.replace(/\s+/g, '');
+  const nameHeading = /^(?:课程(?:中文)?名(?:称)?|课程|科目(?:名称)?)$/;
+  const scoreHeading = /^(?:(?:课程|总评|综合|最终|总)成绩|总评|成绩|分数)$/;
+  let explicitEmpty = noData.test(compact(stripHtml(body)));
+  for (const candidate of body.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)) {
+    const rows = [...candidate[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
+      .map(r => [...r[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(c => stripHtml(c[1])));
+    const h = rows.findIndex(row => row.some(s => nameHeading.test(compact(s))) && row.some(s => scoreHeading.test(compact(s))));
+    if (h < 0) continue;
+    const headers = rows[h].map(compact);
+    const name = headers.findIndex(s => nameHeading.test(s));
+    const score = headers.findIndex(s => scoreHeading.test(s));
+    const data = rows.slice(h + 1).filter(row => row.length > Math.max(name, score) && row[name] && !nameHeading.test(compact(row[name])));
+    if (data.length) {
+      headers[name] = '课程名称';
+      headers[score] = '成绩';
+      // Only return cells as escaped text. Never return scripts, links, event handlers or hidden form values.
+      const tr = (row, cell) => '<tr>' + row.map(v => '<' + cell + '>' + escapeHtmlServer(v) + '</' + cell + '>').join('') + '</tr>';
+      return { table: '<table>' + tr(headers, 'th') + data.map(row => tr(row, 'td')).join('') + '</table>' };
+    }
+    const trailing = rows.slice(h + 1).map(row => compact(row.join(''))).filter(Boolean);
+    if (trailing.length && trailing.every(value => noData.test(value))) explicitEmpty = true;
+    // A known static result table may have only headings when a term has no published grades.
+    // An AJAX placeholder, however, is not a result; it must not erase the last sync.
+    if (!trailing.length && !/\bdata-(?:url|ajax|source)\s*=|(?:\bfetch\s*\(|\$\s*\.\s*ajax\s*\(|\bajax\s*:)|(?:正在|等待)加载/.test(html)) explicitEmpty = true;
+  }
+  checkGradeNotice(html);
+  return { empty: explicitEmpty };
 }
 
 function isLoginPage(html) {
-  return /id=["']loginForm["']|name=["']loginForm["']/.test(html);
+  return hasLoginForm(visibleMarkup(html));
 }
 
-function extractLoginMessage(html) {
-  const raw = html.match(/<font\b[^>]*id=["']showMsg["'][^>]*>([\s\S]*?)<\/font>/i)?.[1] || '';
-  return decodeHtml(raw.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+function hasLoginForm(markup) {
+  return /<form\b[^>]*\s(?:id|name)\s*=\s*["']?loginForm(?=["'\s>])/i.test(markup)
+    || /<form\b[^>]*\saction\s*=\s*["']?[^\s"'>]*\bLoginToXk(?=["'\s>])/i.test(markup)
+    || (/<input\b[^>]*\stype\s*=\s*["']?password(?=["'\s>])/i.test(markup)
+      && /<input\b[^>]*\s(?:name|id)\s*=\s*["']?(?:RANDOMCODE|userAccount)(?=["'\s>])/i.test(markup));
+}
+
+function visibleMarkup(html) {
+  return html.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+}
+
+function isStudentPortal(markup) {
+  // The portal shell embeds the private home page and links to academic modules.
+  // Alternatively the home page itself has the week selector and teaching-week label,
+  // even when no classes have been scheduled.
+  return (/<(?:iframe|span|li)\b[^>]*\s(?:data-)?src\s*=\s*["']\/jsxsd\/framework\/xsdPerson_10700\.htmlx(?:[?"'#])/i.test(markup)
+      && /\s(?:data-src|href)\s*=\s*["']\/jsxsd\/(?:kscj|xskb|xsks)\//i.test(markup))
+    || (/<select\b[^>]*\s(?:name|id)\s*=\s*["']?xkzc(?=["'\s>])/i.test(markup)
+      && /<span\b[^>]*\sid\s*=\s*["']?showzc(?=["'\s>])/i.test(markup));
+}
+
+function confirmedStudentLogin(html) {
+  const markup = visibleMarkup(html);
+  const loginForm = hasLoginForm(markup);
+  if (!loginForm && isStudentPortal(markup)) return true;
+  // Never echo upstream text: a rejected page may contain an account identifier.
+  const text = decodeHtml(markup.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  if (/验证码(?:输入)?(?:不正确|错误|不匹配|已过期)/.test(text)) throw httpError(401, '验证码错误或已过期，请重新输入');
+  if (/请先登[录陆]|未登[录陆]|(?:账号|用户名|密码)(?:或密码)?(?:不正确|错误)|登录失败/.test(text) || loginForm) {
+    throw httpError(401, '登录未通过，请检查账号、密码和验证码');
+  }
+  return false;
 }
 
 function decodeHtml(value) {

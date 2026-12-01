@@ -40,11 +40,43 @@ const injectedTest = `<script>
       document.querySelector('.mobile-nav [data-view="plan"]').click();
       const planValues=[getComputedStyle(document.querySelector('#planView')).display,planRows,document.querySelectorAll('#planBody .plan-progress.done').length,document.querySelector('#planCourseCount').textContent,document.querySelector('#planTotalCredits').textContent,document.querySelector('#planStatus').textContent];
       document.querySelector('.mobile-nav [data-view="exams"]').click();
-      const cache=JSON.parse(localStorage.getItem('xaut-dashboard-cache-v1')||'null'),examValues=[getComputedStyle(document.querySelector('#examView')).display,examRows,document.querySelector('#examCount').textContent,document.querySelector('#nextExamName').textContent,document.querySelector('#nextExamTime').textContent,document.querySelector('#nextExamCountdown').textContent,document.querySelector('#examStatus').textContent,document.querySelectorAll('#examTerm option').length,document.querySelector('#examReminderBtn')!==null,cache?.days===7,cache?.examItems?.length===2,cache?.weekScheduleEvents?.length===3];
+      const cache=JSON.parse(localStorage.getItem('xaut-dashboard-cache-v1:'+localStorage.getItem('xaut-active-cache-scope'))||'null'),examValues=[getComputedStyle(document.querySelector('#examView')).display,examRows,document.querySelector('#examCount').textContent,document.querySelector('#nextExamName').textContent,document.querySelector('#nextExamTime').textContent,document.querySelector('#nextExamCountdown').textContent,document.querySelector('#examStatus').textContent,document.querySelectorAll('#examTerm option').length,document.querySelector('#examReminderBtn')!==null,cache?.days===7,cache?.examItems?.length===2,cache?.weekScheduleEvents?.length===3];
       document.querySelector('.mobile-nav [data-view="analysis"]').click();
       const values=[rows,document.querySelectorAll('#yearFilter option').length,getComputedStyle(document.querySelector('.mobile-nav')).display,scheduleDisplay,scheduleRows,cards.length,visibleCards,sameCourseColor,courseNames.includes('大学物理(上)'),courseNames.includes('人工智能探秘'),!courseNames.includes('未命名课程'),document.querySelectorAll('.two-courses .course-card').length===2,document.querySelectorAll('.single-course .course-card').length===1,document.querySelector('.course-switcher')===null,document.body.dataset.icsDownload?.endsWith('.ics'),document.querySelector('#scheduleWeekOne').value==='2025-03-03',notesText.includes('电子CAE综合实训 · 李老师'),!notesText.includes('有课表课程'),document.querySelector('#scheduleExportBtn')!==null,...weeklyValues,...planValues,...examValues,getComputedStyle(document.querySelector('#analysisView')).display,document.querySelectorAll('#analysisBody tr').length,document.documentElement.scrollWidth<=window.innerWidth,document.body.dataset.ocrValue==='abcd',document.body.dataset.ocrInputType==='CANVAS'];
       document.querySelector('#logoutBtn').click();
-      setTimeout(()=>{values.push(document.querySelector('#loginBtn').hidden,document.querySelector('#logoutBtn').hidden);result.textContent='PASS|'+values.join('|')},150);
+      setTimeout(async()=>{
+        values.push(document.querySelector('#loginBtn').hidden,document.querySelector('#logoutBtn').hidden);
+        const q=s=>document.querySelector(s),captchaImg=q('#loginCaptchaImg'),nativeFetch=window.fetch;
+        let mode='broken',captchaChanges=0,examRequests=0,gradeRequests=0;
+        const src=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+        Object.defineProperty(captchaImg,'src',{get(){return src.get.call(this)},set(v){captchaChanges++;src.set.call(this,v)}});
+        window.fetch=(url,opts)=>{
+          if(url==='/api/grades'){
+            gradeRequests++;
+            if(mode==='broken')return Promise.resolve(Response.json({ok:false,error:'成绩结构不匹配（GRADE_STRUCTURE）'},{status:502}));
+            if(mode==='empty')return Promise.resolve(Response.json({ok:true,pages:[],terms:[],empty:true}));
+            if(mode==='expired')return Promise.resolve(Response.json({ok:false,error:'会话已过期'},{status:401}));
+          }
+          if(url==='/api/exams')examRequests++;
+          return nativeFetch(url,opts);
+        };
+        async function login(account){q('#loginAccount').value=account;q('#loginPassword').value='mock';q('#loginCaptcha').value='1234';await q('#directLoginForm').onsubmit({preventDefault(){}})}
+        try{
+          await login('20250001');
+          const preserved=q('#gradeBody').rows.length===2&&examRequests===1&&!q('#retryGradesBtn').hidden&&!q('#logoutBtn').hidden&&q('#authStatus').textContent.includes('GRADE_STRUCTURE');
+          mode='healthy';await q('#retryGradesBtn').onclick();
+          const retried=gradeRequests===2&&examRequests===1&&q('#retryGradesBtn').hidden&&captchaChanges===0;
+          await q('#logoutBtn').onclick();mode='empty';
+          const oldScope='f'.repeat(64),oldCache='xaut-dashboard-cache-v1:'+oldScope,oldGrades='xaut-grade-dashboard-v2:'+oldScope;
+          localStorage.setItem(oldCache,JSON.stringify({expiresAt:Date.now()-1,grades:[]}));
+          localStorage.setItem(oldGrades,JSON.stringify([{name:'过期的教务成绩',officialUntil:Date.now()-1},{name:'手动导入'}]));
+          await login('20259999');
+          const isolatedEmpty=q('#gradeBody').rows.length===0&&q('#authStatus').textContent.includes('暂无已发布成绩')&&q('#retryGradesBtn').hidden&&!q('#logoutBtn').hidden&&examRequests===2&&!localStorage.getItem(oldCache)&&JSON.parse(localStorage.getItem(oldGrades)).length===1;
+          mode='expired';await q('#retryGradesBtn').onclick();
+          const expired=q('#logoutBtn').hidden&&!q('#loginBtn').hidden&&captchaChanges===0;
+          values.push(preserved,retried,isolatedEmpty,expired);result.textContent='PASS|'+values.join('|');
+        }catch(error){result.textContent='FAIL|'+error.message}
+      },150);
     }else if(++attempts>40){clearInterval(timer);result.textContent='FAIL|rows='+rows+'|progress='+document.querySelector('#loginProgress').textContent}
   },100);
 })();
@@ -135,7 +167,7 @@ try {
   assert.equal(exitCode, 0, errors);
   const match = output.match(/<pre id="browser-test-result">([^<]+)<\/pre>/);
   assert.ok(match, `Browser test did not produce a result\n${errors}\n${output.slice(0, 1000)}`);
-  assert.equal(match[1], 'PASS|2|2|flex|block|2|3|3|true|true|true|true|true|true|true|true|true|true|true|true|false|true|概率论与数理统计|模拟电子技术|1|7|3 节课|第 4 周课表|备注：创新创业实训 赵老师 4-14周|block|3|1|3|9.0|已获取 3 门计划课程|block|2|2|高等数学|2026-10-03 08:30–10:30|9 天 0 小时|已获取 2 门考试|2|true|true|true|true|block|2|true|true|true|false|true');
+  assert.equal(match[1], 'PASS|2|2|flex|block|2|3|3|true|true|true|true|true|true|true|true|true|true|true|true|false|true|概率论与数理统计|模拟电子技术|1|7|3 节课|第 4 周课表|备注：创新创业实训 赵老师 4-14周|block|3|1|3|9.0|已获取 3 门计划课程|block|2|2|高等数学|2026-10-03 08:30–10:30|9 天 0 小时|已获取 2 门考试|2|true|true|true|true|block|2|true|true|true|false|true|true|true|true|true');
   console.log('Browser tests passed: grades, cached dashboard, semester and weekly schedules, exams, training plan, current/next course, exports, mobile navigation');
 } finally {
   server.closeAllConnections?.();
