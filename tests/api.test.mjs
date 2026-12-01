@@ -38,7 +38,7 @@ globalThis.fetch = async (input, options = {}) => {
     if (loginShouldFail) {
       return upstreamResponse('<form id="loginForm"><font id="showMsg">验证码错误!!</font></form>');
     }
-    return upstreamResponse('<html><body>个人中心</body></html>', {
+    return upstreamResponse('<iframe id="mainIframe" src="/jsxsd/framework/xsdPerson_10700.htmlx"></iframe><li data-src="/jsxsd/kscj/cjcx_frm">课程成绩查询</li>', {
       cookies: ['bzb_jsxsd=SESSION_LOGGED_IN; Path=/jsxsd; HttpOnly']
     });
   }
