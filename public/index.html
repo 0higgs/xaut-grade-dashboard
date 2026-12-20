@@ -6,8 +6,20 @@
   <meta name="color-scheme" content="light">
   <title>成绩与课表速查 · 教学一体化服务平台</title>
   <style>
-    :root{--blue:#2458e6;--blue2:#5b7cff;--ink:#172033;--muted:#6e778b;--line:#e7eaf2;--bg:#f4f6fb;--card:#fff;--green:#11a36a;--orange:#f59f35;--red:#e85353;--shadow:0 14px 40px rgba(37,58,119,.10)}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.55 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+    :root{--blue:#3856e8;--blue2:#6984fc;--ink:#152039;--muted:#66738a;--line:#e4e9f2;--bg:#f5f7fb;--card:#fff;--green:#087f65;--orange:#b76510;--red:#cc3549;--shadow:0 10px 30px rgba(24,44,85,.10)}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+    .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .ui-icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    :focus-visible{outline:3px solid #90a6fa;outline-offset:2px}
+    button,summary,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    button:disabled{cursor:default}
+    button:not(:disabled),summary,.control{transition:color .16s,background-color .16s,border-color .16s,box-shadow .16s}
+    .btn-ghost:hover:not(:disabled){color:var(--blue);background:#f8faff;border-color:#bdcaf9}
+    .btn-primary:hover:not(:disabled){background:#2744ca}
+    .btn-primary{box-shadow:0 2px 4px #3b54eb20}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
     button,input,select,textarea{font:inherit}button{cursor:pointer}.app{min-height:100vh}
     .topbar{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:20px;min-height:62px;padding:10px 28px;background:#fff;border-bottom:1px solid var(--line)}
     .topbar [hidden]{display:none!important}
@@ -32,16 +44,89 @@
     .status:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:7px;vertical-align:2px}
     .sync-state.warning{grid-row:2;grid-column:1/-1;justify-self:stretch;justify-content:space-between;margin-top:8px;padding:8px 12px;border-radius:8px;color:#854500;background:#fff7e8}
     .sync-state.warning .status::before{background:#e18c1d}
-    .brand{display:flex;align-items:center;gap:11px}.brand-mark{width:35px;height:35px;border-radius:11px;background:linear-gradient(135deg,var(--blue),#7697ff);display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:0 3px 9px rgba(36,88,230,.16)}
-    .brand h1{font-size:18px;margin:0;letter-spacing:.02em;white-space:nowrap}
-    .layout{--topbar-height:62px;--panel-height:calc(100vh - var(--topbar-height));display:grid;grid-template-columns:230px minmax(0,1fr);min-height:var(--panel-height)}
-    .sidebar{position:sticky;top:var(--topbar-height);align-self:start;height:var(--panel-height);overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:24px 16px}
-    .nav-title{padding:0 13px 8px;color:#a0a7b7;font-size:11px;letter-spacing:.12em}.nav-item{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:10px;color:#566074;margin:3px 0;cursor:pointer;user-select:none;transition:.18s}.nav-item:hover{background:#f4f6fb;color:var(--blue)}.nav-item.active{color:var(--blue);background:#edf2ff;font-weight:700}.nav-item svg{width:18px;height:18px}button.nav-item{border:0;background:transparent;width:100%;text-align:left}
-    main{padding:22px 28px 44px;min-width:0}
-    .btn{border:1px solid transparent;border-radius:10px;padding:9px 15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}.btn-primary{background:var(--blue);color:#fff}.btn-ghost{background:#fff;border-color:var(--line);color:#4c566d}.btn-danger{background:#fff1f1;color:var(--red);border-color:#ffd7d7}.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
-    .filters{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:0 0 16px;display:flex;align-items:end;gap:14px;flex-wrap:wrap}.field{display:grid;gap:6px;min-width:150px}.field.grow{flex:1;min-width:220px}.field label{font-size:12px;color:var(--muted);font-weight:700}.control{height:39px;border:1px solid #dfe3ec;background:#fff;border-radius:9px;padding:0 11px;color:var(--ink);outline:none;min-width:0}.control:focus{border-color:#87a2f8;box-shadow:0 0 0 3px rgba(36,88,230,.1)}
-    .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 18px}.metric{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;position:relative;overflow:hidden}.metric .label{font-size:12px;color:var(--muted);font-weight:700}.metric .value{font-size:29px;line-height:1.2;font-weight:800;margin-top:7px;letter-spacing:-.03em}.metric small{color:#9aa1b0}.metric .dot{position:absolute;width:44px;height:44px;right:17px;top:16px;border-radius:14px;background:#edf2ff;color:var(--blue);display:grid;place-items:center;font-size:17px;font-weight:800}.metric:nth-child(2) .dot{background:#ebfaf4;color:var(--green)}.metric:nth-child(3) .dot{background:#fff5e8;color:var(--orange)}.metric:nth-child(4) .dot{background:#f3efff;color:#7957d5}
-    .panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.panel-head{padding:16px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.panel-head h3{margin:0;font-size:16px}.panel-head p{margin:2px 0 0;font-size:12px;color:var(--muted)}.panel-tools{display:flex;gap:8px;flex-wrap:wrap}.table-wrap{overflow:auto;max-height:56vh}table{border-collapse:collapse;width:100%;min-width:930px}th,td{padding:12px 14px;border-bottom:1px solid #eef0f5;text-align:left;white-space:nowrap}th{font-size:12px;color:#737c8e;background:#fafbfe;position:sticky;top:0;z-index:2}tbody tr:hover{background:#f8faff}.course{font-weight:700}.muted{color:var(--muted)}.score{font-size:16px;font-weight:800}.score.good{color:var(--green)}.score.warn{color:var(--orange)}.score.bad{color:var(--red)}.tag{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;background:#edf2ff;color:var(--blue)}.tag.required{background:#fff2e5;color:#ca741a}.empty{padding:64px 20px;text-align:center;color:var(--muted)}.empty .icon{font-size:38px;opacity:.55}.empty strong{display:block;color:#4e586d;margin:10px 0 4px;font-size:15px}.table-foot{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;color:var(--muted);font-size:12px;background:#fbfcfe}
+    #clearBtn{color:var(--red)}
+    #exportBtn{display:none}
+    .brand{display:flex;align-items:center;gap:10px}
+    .brand svg{width:34px;height:34px}
+    .brand h1{font-size:18px;margin:0;letter-spacing:.025em;white-space:nowrap}
+    .layout{--topbar-height:62px;--panel-height:calc(100vh - var(--topbar-height));display:grid;grid-template-columns:clamp(192px,15.5vw,230px) minmax(0,1fr);min-height:var(--panel-height)}
+    .sidebar{position:sticky;top:var(--topbar-height);align-self:start;height:var(--panel-height);overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:25px 15px}
+    .nav-title{padding:0 14px 7px;color:#7a869c;font-size:12px;font-weight:500}
+    .sidebar nav{border-bottom:1px solid #eef0f5;padding-bottom:18px;margin-bottom:22px}
+    .nav-item{display:flex;align-items:center;gap:13px;padding:12px 14px;border:0;background:transparent;border-radius:9px;width:100%;color:#46546c;margin:4px 0;user-select:none;font-weight:500}
+    .nav-item svg{color:#718098}
+    .nav-item:hover{background:#f5f7fe;color:var(--blue)}
+    .nav-item.active{color:var(--blue);background:#edf1ff;font-weight:650}
+    .nav-item:is(:hover,.active) svg{color:inherit}
+    main{width:100%;max-width:1640px;margin:0 auto;padding:24px clamp(20px,2.2vw,40px) 44px;min-width:0}
+    .overview-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+    .overview-heading h2,.view-heading h2{margin:0;font-size:23px;letter-spacing:.01em;line-height:1.4}
+    .filters{display:flex;align-items:center;gap:9px}
+    .filters .field{min-width:0}
+    .filters .control,#resetBtn{padding:0 12px;border-radius:8px;height:36px;font-size:13px}
+    .filters .control{min-width:110px;appearance:none;padding-right:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%2366738a' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") right 10px center no-repeat;cursor:pointer}
+    #yearFilter{min-width:126px}
+    #resetBtn{font-weight:500;gap:6px}
+    #resetBtn svg{width:15px;height:15px}
+    .btn{border:1px solid transparent;border-radius:8px;padding:9px 15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}.btn-primary{background:var(--blue);color:#fff}.btn-ghost{background:#fff;border-color:var(--line);color:#4c566d}.btn-danger{background:#fff1f1;color:var(--red);border-color:#ffd7d7}.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+    .field{display:grid;gap:6px;min-width:150px}.field.grow{flex:1;min-width:220px}.field label{font-size:12px;color:var(--muted);font-weight:700}.control{height:39px;border:1px solid #dfe3ec;background:#fff;border-radius:8px;padding:0 11px;color:var(--ink);outline:none;min-width:0}.control:focus{border-color:#87a2f8;box-shadow:0 0 0 3px rgba(36,88,230,.1)}
+    .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}
+    .metric,.panel,.analysis-card,.week-summary-card{border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 2px 4px rgba(27,48,86,.025)}
+    .metric{position:relative;isolation:isolate;overflow:hidden;padding:18px 20px}
+    .metric .label{color:#53617c;font-weight:550;font-size:13px}
+    .metric .value{font-size:clamp(28px,2.35vw,36px);font-weight:650;letter-spacing:-.035em;line-height:1.15;margin:7px 0 6px}
+    .metric small{display:block;color:#6c7890;font-size:12px}
+    .metric svg{position:absolute;width:min(29%,85px);right:5%;top:50%;transform:translateY(-50%);z-index:-1}
+    .metric:first-child{background:linear-gradient(112deg,#294ae2,#5669ef);color:white;border-color:transparent;box-shadow:0 5px 10px #384cdc19}
+    .metric:first-child .label,.metric:first-child small{color:#f0f4ff}
+    .metric:first-child svg{right:0;top:auto;bottom:0;width:72%;transform:none;mask-image:linear-gradient(to right,transparent,#000 42%)}
+    .panel{overflow:hidden}
+    .panel-head{padding:16px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.panel-head h3{margin:0;font-size:16px}.panel-head p{margin:2px 0 0;font-size:12px;color:var(--muted)}.panel-tools{display:flex;gap:8px;flex-wrap:wrap}.table-wrap{overflow:auto;max-height:56vh}table{border-collapse:collapse;width:100%;min-width:930px}th,td{padding:12px 14px;border-bottom:1px solid #eef0f5;text-align:left;white-space:nowrap}th{font-size:12px;color:#737c8e;background:#fafbfe;position:sticky;top:0;z-index:2}tbody tr:hover{background:#f8faff}.course{font-weight:700}.muted{color:var(--muted)}.score{font-size:16px;font-weight:800}.score.good{color:var(--green)}.score.warn{color:var(--orange)}.score.bad{color:var(--red)}.tag{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;background:#edf2ff;color:var(--blue)}.tag.required{background:#fff2e5;color:#ca741a}.empty{padding:64px 20px;text-align:center;color:var(--muted)}.empty strong{display:block;color:#4e586d;margin:10px 0 4px;font-size:15px}.table-foot{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;color:var(--muted);font-size:12px;background:#fbfcfe}
+    #detailPanel .panel-head{padding:15px 20px}
+    #rowCount{font-size:12px;font-weight:600;color:#586884;background:#eff2f8;padding:2px 7px;border-radius:6px;margin-left:9px;vertical-align:2px}
+    #detailPanel .panel-tools{flex-wrap:nowrap;align-items:center;gap:10px}
+    .search-box{display:flex;align-items:center;position:relative}
+    .search-box svg{width:16px;position:absolute;left:11px;color:#728098;pointer-events:none}
+    #searchInput{height:35px;width:clamp(205px,19vw,300px);padding-left:34px;font-size:13px}
+    #searchInput::placeholder{color:#79869b}
+    #addBtn,#mobileSort{height:35px;gap:4px;font-size:13px;font-weight:500}
+    #addBtn svg,#mobileSort svg{width:16px}
+    #mobileSort{display:none}
+    #gradeTable{min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0}
+    #gradeTable .cell-label{display:none}
+    #gradeTable th{height:42px;top:0;font-weight:550;font-size:13px;background:#f8f9fc;color:#5b6882}
+    #gradeTable :is(th,td){padding:8px 5px;vertical-align:middle}
+    #gradeTable :is(th,td):first-child{padding-left:21px}
+    #gradeTable :is(th,td):last-child{padding-right:16px;text-align:right}
+    #gradeTable th:nth-child(1){width:27%}
+    #gradeTable th:nth-child(6){width:19%}
+    #gradeTable th:nth-child(8){width:100px}
+    #gradeTable td{height:61px;font-size:14px}
+    #gradeTable tbody tr:last-child td{border-bottom:0}
+    #gradeTable .course{white-space:normal;overflow-wrap:anywhere}
+    .course strong{display:block;font-weight:600}
+    .course small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:1px}
+    #gradeTable .score{font-weight:650;font-size:17px;white-space:normal;overflow-wrap:anywhere}
+    #gradeTable .grade-term{font-size:13px;color:#526079}
+    #gradeTable .tag{font-size:12px;border-radius:5px;padding:2px 8px;background:#f3efff;color:#7242bc}
+    #gradeTable .required{background:#edf3ff;color:#325bc4}
+    .result{display:inline-flex;align-items:center;font-size:12px;gap:6px}
+    .result::before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+    .passed{color:var(--green)}.failed{color:var(--red)}
+    .row-actions button,#sortScore{border:0;background:none;color:inherit;display:inline-flex;justify-content:center;align-items:center;vertical-align:middle;padding:0}
+    .row-actions button{width:32px;height:32px;border-radius:7px;color:#697994}
+    .row-actions .ui-icon{width:16px;height:16px}
+    .row-actions .edit:hover{background:#eaf0ff;color:var(--blue)}
+    .row-actions .del:hover{background:#fff0f1;color:var(--red)}
+    #sortScore{gap:6px;height:26px}
+    #sortScore svg{width:10px;height:14px;fill:#96a1b6}
+    #sortScore:hover,[aria-sort]:not([aria-sort="none"]) #sortScore{color:var(--blue)}
+    [aria-sort="ascending"] #sortScore path:first-child,[aria-sort="descending"] #sortScore path:last-child{fill:var(--blue)}
+    #detailPanel .table-wrap{max-height:clamp(390px,61vh,820px)}
+    #emptyState{padding:32px 18px 46px;font-size:13px}
+    .empty-art{display:block;width:126px;margin:auto}
+    #emptyAction{margin-top:18px;color:var(--blue);border-color:#d4ddfa;padding:7px 15px}
+    #detailPanel .table-foot{flex-wrap:wrap;border-top:1px solid var(--line)}
     .analysis-view,.schedule-view,.plan-view,.exam-view{display:none}.view-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}.view-heading h2{margin:0;font-size:24px}.view-heading p{margin:4px 0 0;color:var(--muted)}.analysis-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}.analysis-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}.analysis-card span{font-size:12px;color:var(--muted);font-weight:700}.analysis-card strong{display:block;font-size:26px;margin-top:5px}.trend-list{padding:4px 19px 19px}.trend-row{display:grid;grid-template-columns:145px 70px minmax(180px,1fr) 70px;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eef0f5}.trend-row:last-child{border-bottom:0}.trend-label{font-weight:700}.trend-track{height:10px;background:#edf1f8;border-radius:999px;overflow:hidden}.trend-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--blue),#7d9aff)}.trend-gpa{font-weight:800;color:var(--blue);text-align:right}.analysis-empty{padding:70px 20px;text-align:center;color:var(--muted)}
     .schedule-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}.schedule-toolbar .field{min-width:230px}.schedule-status{color:var(--muted);font-size:12px;margin-left:auto;padding-bottom:9px}.schedule-status.error{color:var(--red)}.schedule-table-wrap{overflow:auto;max-height:68vh}.schedule-table{min-width:920px;table-layout:fixed}.schedule-table th,.schedule-table td{white-space:pre-line;vertical-align:top;min-width:110px;line-height:1.45}.schedule-table th{text-align:center}.schedule-table td:not(:empty){background:#f8faff;border:1px solid #e6ebf7}.schedule-table td:first-child{background:#fafbfe;font-weight:700;text-align:center}.schedule-empty{padding:74px 20px;text-align:center;color:var(--muted)}.schedule-notes{padding:14px 18px;border-top:1px solid var(--line);display:grid;gap:8px}.schedule-note{white-space:pre-line;background:#fff8e9;color:#765619;border-radius:10px;padding:11px 13px;font-size:12px}.schedule-privacy{margin:14px 2px 0;color:var(--muted);font-size:12px}.schedule-privacy a{color:var(--blue)}
     .schedule-table td{padding:8px;background:#fff!important;height:1px}.course-stack{display:grid;gap:7px;min-height:106px;height:100%;position:relative}.course-stack.single-course .course-card{height:100%;min-height:202px}.course-stack.two-courses{grid-template-rows:repeat(2,minmax(98px,1fr));min-height:202px}.course-stack.two-courses .course-card{height:100%;min-height:98px}.course-card{width:100%;min-height:104px;border:1px solid color-mix(in srgb,var(--course) 32%,white);border-left:5px solid var(--course);border-radius:11px;padding:10px;text-align:left;color:#243047;background:var(--course-bg);display:grid;align-content:start;gap:5px;box-shadow:0 4px 13px rgba(39,54,93,.08)}.course-card[hidden]{display:none!important}.course-card:hover,.course-card:focus-visible{outline:2px solid color-mix(in srgb,var(--course) 55%,white);outline-offset:1px;transform:translateY(-1px)}.course-name{font-weight:800;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.course-meta{font-size:11px;color:#58647a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.course-meta::before{display:inline-block;width:15px;color:var(--course);font-weight:800}.course-teacher::before{content:'师'}.course-room::before{content:'室'}.course-switcher{display:flex;align-items:center;justify-content:center;gap:7px}.course-switcher button{width:25px;height:25px;border:0;border-radius:8px;background:#eef2fa;color:#53617b;font-weight:800}.course-switcher span{font-size:11px;color:var(--muted);min-width:36px;text-align:center}.schedule-popover{position:fixed;z-index:120;width:min(300px,calc(100vw - 24px));padding:13px 14px;border:1px solid #dce3f1;border-radius:13px;background:#172033;color:#fff;box-shadow:0 18px 50px rgba(9,17,37,.3);pointer-events:none}.schedule-popover strong{display:block;font-size:14px;margin-bottom:7px}.schedule-popover div{font-size:12px;color:#d7ddeb;line-height:1.7;white-space:pre-line}.schedule-note{background:#f6f8fc;color:#566074;border:1px solid #e2e7f1;white-space:normal}.schedule-note summary{cursor:pointer;font-weight:800;color:#45516a}.schedule-note div{white-space:pre-line;padding-top:9px}
@@ -51,30 +136,121 @@
     .modal-backdrop{position:fixed;inset:0;background:rgba(16,24,45,.48);display:none;align-items:center;justify-content:center;padding:20px;z-index:50;backdrop-filter:blur(3px)}.modal-backdrop.show{display:flex}.modal{background:#fff;border-radius:18px;width:min(760px,100%);max-height:92vh;overflow:auto;box-shadow:0 25px 80px rgba(13,24,55,.28)}.modal-head{display:flex;justify-content:space-between;align-items:start;padding:21px 23px 15px;border-bottom:1px solid var(--line)}.modal-head h3{font-size:19px;margin:0}.modal-head p{color:var(--muted);margin:3px 0 0;font-size:12px}.close{border:0;background:#f2f4f8;width:32px;height:32px;border-radius:9px;font-size:19px;color:#687085}.tabs{display:flex;gap:7px;padding:15px 23px 0}.tab{border:0;background:#f2f4f8;color:#657087;padding:8px 13px;border-radius:9px;font-weight:700}.tab.active{background:#eaf0ff;color:var(--blue)}.tab-pane{display:none;padding:19px 23px 23px}.tab-pane.active{display:block}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 0 15px}.step{background:#f7f8fb;border-radius:10px;padding:10px;font-size:12px;color:#626d82}.step b{display:block;color:var(--blue);font-size:11px}.pastebox{width:100%;height:190px;border:1px dashed #bfc9e4;background:#fafbff;border-radius:12px;padding:13px;resize:vertical;outline:none}.pastebox:focus{border-color:var(--blue)}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:14px}.drop{border:1px dashed #aab8dd;background:#f8faff;border-radius:14px;padding:30px;text-align:center}.drop input{display:none}.drop strong{display:block;font-size:15px;margin-bottom:5px}.note{padding:11px 13px;background:#fff8e9;color:#885d12;border-radius:10px;font-size:12px;margin:12px 0}.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.form-grid .wide{grid-column:1/-1}.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,18px);background:#182138;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:100;box-shadow:var(--shadow)}.toast.show{opacity:1;transform:translate(-50%,0)}
     .login-shell{padding:24px}.login-security{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;background:#eaf8f2;color:#197653;border:1px solid #bce7d5;border-radius:11px;font-size:12px;line-height:1.55;margin-bottom:17px}.login-security b{font-size:16px}.login-grid{display:grid;gap:14px}.captcha-line{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:10px}.captcha-img{height:42px;width:132px;object-fit:cover;border:1px solid #dfe3ec;border-radius:9px;background:#f1f3f7;cursor:pointer}.captcha-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px}.ocr-toggle{display:inline-flex;align-items:center;gap:7px;color:#59657c;font-size:12px;cursor:pointer}.ocr-toggle input{accent-color:var(--blue)}.ocr-toggle span{color:var(--green)}.login-progress{min-height:22px;margin-top:12px;color:var(--muted);font-size:12px}.login-progress.error{color:var(--red)}.login-progress.success{color:var(--green)}
     .mobile-nav{display:none}
-    @media(max-width:980px){.layout{grid-template-columns:1fr}.sidebar{display:none}.metrics{grid-template-columns:repeat(2,1fr)}main{padding:20px 20px 86px}#importBtn{display:flex}.topbar{padding-inline:20px}.mobile-nav{position:fixed;display:flex;left:12px;right:12px;bottom:10px;height:60px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 38px rgba(25,40,85,.18);z-index:35;backdrop-filter:blur(10px);overflow:hidden}.mobile-nav button,.mobile-nav a{flex:1;border:0;background:transparent;color:#6e778b;font-size:12px;font-weight:700;display:grid;place-items:center;text-decoration:none}.mobile-nav button.active{color:var(--blue);background:#edf2ff}}
-    @media(min-width:601px) and (max-width:1160px){
-      .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.45fr) auto;gap:10px;padding-inline:12px}
-      .filters .field{min-width:0}
-      .filters .control{width:100%;padding-inline:7px;font-size:13px}
-      #resetBtn{padding-inline:10px}
+    .analysis-card,.week-summary-card,.modal,.course-card,.schedule-mode-switch{border-radius:12px}
+    .view-heading{align-items:center}
+    .view-heading p{font-size:13px;line-height:1.6}
+    .view-heading .panel-tools{flex-shrink:0}
+    .analysis-card strong{overflow-wrap:anywhere}
+    .course-card{box-shadow:none;border-radius:9px}
+    .course-card:hover{box-shadow:0 4px 12px #15203912}
+    @media(max-width:1140px){
+      .metrics{gap:10px}.metric{padding:16px}
+      #gradeTable th:nth-child(1){width:24%}
+      #gradeTable th:nth-child(6){width:22%}
+      #gradeTable th:nth-child(8){width:85px}
+      #gradeTable :is(th,td):last-child{padding-right:9px}
+      #gradeTable :is(th,td):first-child{padding-left:15px}
+      #gradeTable .grade-term{font-size:12px}
+      #gradeTable .grade-state{font-size:12px}
+    }
+    @media(max-width:980px){
+      .layout{grid-template-columns:1fr}
+      .sidebar{display:none}
+      main{padding:20px 20px calc(86px + env(safe-area-inset-bottom))}
+      #importBtn,#exportBtn{display:flex}
+      .topbar{padding-inline:20px}
+      .mobile-nav{position:fixed;display:flex;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:35;box-shadow:0 -3px 18px #1f366006}
+      .mobile-nav button{flex:1;border:0;background:transparent;color:#52627b;font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;height:62px;padding:0}
+      .mobile-nav .ui-icon{width:20px;height:20px}
+      .mobile-nav button.active{color:var(--blue);font-weight:650}
+      .mobile-nav button.active svg{stroke-width:2.15}
+    }
+    @media(max-width:760px){
+      .overview-heading{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:9px;margin-bottom:14px}
+      .overview-heading h2,.view-heading h2{font-size:20px}
+      .filters{display:contents}
+      #resetBtn{grid-column:3;justify-self:end;grid-row:1;height:30px;border:0;box-shadow:none;padding:0 3px;color:#546583;background:transparent}
+      .overview-heading h2{grid-row:1;grid-column:1/3}
+      .filters .control,#yearFilter{width:100%;min-width:0;padding:0 22px 0 9px;background-position:right 6px center}
+      .metrics{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+      .metric{padding:13px 15px}
+      .metric .value{font-size:25px;margin:4px 0}
+      .metric svg{width:30%}
+      .metric small{font-size:11px}
+      #detailPanel .panel-head{align-items:center;display:grid;grid-template-columns:1fr auto;gap:12px;padding:13px 15px}
+      #detailPanel .panel-tools{display:contents}
+      #addBtn{grid-column:2;grid-row:1;border:0;color:var(--blue);padding:0 2px;height:30px;justify-self:end}
+      .search-box{grid-column:1;grid-row:2;min-width:0}
+      #searchInput{width:100%}
+      #mobileSort{display:inline-flex;grid-row:2;min-width:82px}
+      #detailPanel .table-wrap{max-height:none;overflow:visible}
+      #gradeTable:not([hidden]),#gradeBody{display:block}
+      #gradeTable thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+      #sortScore{display:none}
+      #gradeTable tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"course course course score" "term term term status" "nature credit gpa actions";padding:12px 15px 9px;gap:5px 12px;align-items:center;border-bottom:1px solid var(--line)}
+      #gradeTable #gradeBody td{height:auto;padding:0;border:0;text-align:left;font-size:12px;color:var(--muted)}
+      #gradeTable #gradeBody .course{grid-area:course;font-size:15px;color:var(--ink)}
+      .course strong{display:inline}
+      .course small{display:inline-block;margin-left:7px;font-size:11px}
+      #gradeTable #gradeBody .score{grid-area:score;justify-self:end;font-size:20px;font-weight:650;color:var(--ink);max-width:95px}
+      #gradeTable #gradeBody .score.bad{color:var(--red)}
+      .grade-term{grid-area:term;white-space:normal;overflow-wrap:anywhere}
+      .grade-state{grid-area:status;justify-self:end}
+      .grade-credit{grid-area:credit}
+      .grade-gpa{grid-area:gpa}
+      #gradeTable .cell-label{display:inline}
+      .grade-nature{grid-area:nature}
+      .row-actions{grid-area:actions;justify-self:end;margin-right:-7px}
+      .row-actions button{width:36px;height:35px}
+      #detailPanel .table-foot{gap:4px;font-size:11px}
+      .view-heading{flex-direction:column;align-items:stretch;gap:10px}
+      .panel-tools .btn{font-size:12px}
+      .exam-summary,.plan-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
     @media(max-width:600px){
       .topbar{grid-template-columns:minmax(0,1fr) auto;column-gap:8px;padding:10px 14px;min-height:56px}
-      .brand{gap:8px}.brand-mark{width:31px;height:31px}.brand h1{font-size:16px}
+      .brand{gap:8px}.brand svg{width:31px;height:31px}.brand h1{font-size:16px}
       .top-actions{grid-column:2;gap:6px}#loginBtn,.more-actions summary{padding:0 10px}
       .sync-state:not(.warning){grid-column:1/-1;grid-row:2;justify-self:start;font-size:12px}
       .status:not(:empty){display:block;padding-top:4px}.sync-state.warning .status{padding:0}
-      .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;margin-bottom:10px}
-      .filters .field{min-width:0;gap:4px}.filters .control{padding:0 6px;width:100%;font-size:13px;height:36px}
-      .filters .field.grow{grid-column:span 2}#resetBtn{padding:0 3px;height:36px;font-size:13px}
-      main{padding:14px 14px 84px}.metrics{grid-template-columns:1fr 1fr;gap:9px}.metric{padding:14px}.metric .value{font-size:23px}.metric .dot{display:none}.field,.field.grow{width:100%;min-width:0}.form-grid,.steps{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.panel-head{align-items:flex-start;flex-direction:column}.analysis-summary,.week-summary,.plan-summary,.exam-summary{grid-template-columns:1fr}.trend-row{grid-template-columns:1fr 55px}.trend-track{grid-column:1/-1}.trend-gpa{text-align:left}.captcha-line{grid-template-columns:minmax(0,1fr) 112px}.captcha-img{width:112px}.schedule-mode-switch{display:flex}.schedule-mode-switch button{flex:1}.today-course-list .week-course-card{grid-template-columns:1fr}.week-day-grid{grid-template-columns:1fr;min-width:0}.week-day{min-height:0}.mobile-nav button{font-size:10px}}
+      main{padding:15px 14px calc(82px + env(safe-area-inset-bottom))}
+      .field,.field.grow{width:100%;min-width:0}.form-grid,.steps{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.panel-head{align-items:flex-start;flex-direction:column}.analysis-summary,.week-summary{grid-template-columns:1fr}.trend-row{grid-template-columns:1fr 55px}.trend-track{grid-column:1/-1}.trend-gpa{text-align:left}.captcha-line{grid-template-columns:minmax(0,1fr) 112px}.captcha-img{width:112px}.schedule-mode-switch{display:flex}.schedule-mode-switch button{flex:1}.today-course-list .week-course-card{grid-template-columns:1fr}.week-day-grid{grid-template-columns:1fr;min-width:0}.week-day{min-height:0}}
+    @media(max-width:380px){
+      .metric{padding:12px}
+      .metric .label,.filters .control{font-size:12px}
+      .metric svg{width:25%}
+      .metric:first-child svg{width:55%}
+      #gradeTable tr{column-gap:7px}
+      .row-actions button{width:31px}
+      .mobile-nav button{font-size:11px}
+      .filters .control,#yearFilter{padding-left:6px;padding-right:16px;background-position:right 3px center;background-size:11px}
+      .filters #yearFilter{font-size:11px}
+    }
     @media print{@page{size:landscape;margin:8mm}body{background:#fff}.topbar,.sidebar,.mobile-nav,.schedule-toolbar,.schedule-privacy,.schedule-view>.view-heading .panel-tools{display:none!important}.layout{display:block}.layout main{padding:0}.filters,.metrics,.analysis-view,#detailPanel{display:none!important}.schedule-view{display:block!important}.schedule-table-wrap{max-height:none;overflow:visible}.schedule-table{min-width:0;font-size:9px}.schedule-table th,.schedule-table td{padding:4px}.course-card,.course-card[hidden]{display:grid!important;min-height:0;padding:6px;box-shadow:none}.course-switcher,.schedule-popover{display:none!important}}
   </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-overview" viewBox="0 0 24 24"><path d="M3 4a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v6H3z M14 3h6a1 1 0 0 1 1 1v6h-7z M3 14h7v7H4a1 1 0 0 1-1-1z M14 14h7v6a1 1 0 0 1-1 1h-6z"/></symbol>
+    <symbol id="i-analysis" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16 M7 15v-3m5 3V5m5 10V9"/></symbol>
+    <symbol id="i-schedule" viewBox="0 0 24 24"><path d="M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3zM3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2"/></symbol>
+    <symbol id="i-exams" viewBox="0 0 24 24"><path d="M8 5H6q-2 0-2 2v12q0 2 2 2h12q2 0 2-2V7q0-2-2-2h-2M8 3h8v4H8zM8.5 14l2.3 2.3 4.8-5.1"/></symbol>
+    <symbol id="i-plan" viewBox="0 0 24 24"><path d="M12 6Q8 3 2.5 5v14Q8 17 12 20q4-3 9.5-1V5Q16 3 12 6v14"/></symbol>
+    <symbol id="i-details" viewBox="0 0 24 24"><path d="M6 3h12q2 0 2 2v14q0 2-2 2H6q-2 0-2-2V5q0-2 2-2zM8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 14v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 .4 5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5 21 21"/></symbol>
+    <symbol id="i-add" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5m-15 6 12-12q2-2 4 0t0 4L8 20l-5 1z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7m4-7v7"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4"/></symbol>
+  </defs>
+</svg>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><div class="brand-mark" aria-hidden="true">绩</div><h1>成绩速查</h1></div>
+    <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#4055ef"/><path d="M6 11.2q6-.6 12 3.4 6-4 12-3.4v13q-6-.4-12 3-6-3.4-12-3z" fill="#fff" opacity=".42"/><path d="M9 8.5q5 .3 9 4 4-3.7 9-4v13q-5 .4-9 4-4-3.6-9-4z" fill="#fff"/><path d="m14 16.8 2.8 2.7L22 14" fill="none" stroke="#4055ef" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/></svg><h1>成绩速查</h1></div>
     <div class="sync-state" id="syncState">
       <span class="status" id="authStatus" role="status"></span>
       <button class="btn btn-ghost btn-sm" id="retryGradesBtn" hidden>重试成绩</button>
@@ -84,10 +260,12 @@
       <details class="more-actions" id="moreActions">
         <summary>更多<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="more-list">
-          <button id="importBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导入成绩</button>
+          <button id="importBtn"><svg class="ui-icon" aria-hidden="true"><use href="#i-import"/></svg>导入成绩</button>
+          <button id="exportBtn"><svg class="ui-icon" aria-hidden="true"><use href="#i-export"/></svg>导出 CSV</button>
           <button id="settingsBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8m4 0h4M4 17h4m4 0h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>绩点规则</button>
           <a href="privacy.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v5q0 6-8 10-8-4-8-10V6zM9 12l2 2 4-4"/></svg>隐私说明</a>
           <button id="legacyButton" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>查看旧版本机数据</button>
+          <button id="clearBtn" hidden><svg class="ui-icon" aria-hidden="true"><use href="#i-trash"/></svg>清空成绩</button>
           <button id="logoutBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>退出登录</button>
         </div>
       </details>
@@ -95,23 +273,53 @@
   </header>
   <div class="layout">
     <aside class="sidebar">
-      <div class="nav-title">成绩中心</div>
-      <div class="nav-item active" data-view="overview" role="button" tabindex="0">◫　成绩总览</div><div class="nav-item" data-view="analysis" role="button" tabindex="0">◷　学期分析</div><div class="nav-item" data-view="schedule" role="button" tabindex="0">▦　我的课表</div><div class="nav-item" data-view="exams" role="button" tabindex="0">◉　考试安排</div><div class="nav-item" data-view="plan" role="button" tabindex="0">▤　执行计划</div><div class="nav-item" data-view="details" role="button" tabindex="0">☆　课程明细</div>
-      <div class="nav-title" style="margin-top:24px">数据工具</div><button class="nav-item" id="sideImport">⇩　导入成绩</button><button class="nav-item" id="sideExport">⇧　导出 CSV</button>
+      <nav aria-label="页面导航">
+        <div class="nav-title">教务中心</div>
+      <button class="nav-item active" data-view="overview" aria-current="page"><svg class="ui-icon" aria-hidden="true"><use href="#i-overview"/></svg>成绩总览</button>
+      <button class="nav-item" data-view="analysis"><svg class="ui-icon" aria-hidden="true"><use href="#i-analysis"/></svg>学期分析</button>
+      <button class="nav-item" data-view="schedule"><svg class="ui-icon" aria-hidden="true"><use href="#i-schedule"/></svg>我的课表</button>
+      <button class="nav-item" data-view="exams"><svg class="ui-icon" aria-hidden="true"><use href="#i-exams"/></svg>考试安排</button>
+      <button class="nav-item" data-view="plan"><svg class="ui-icon" aria-hidden="true"><use href="#i-plan"/></svg>执行计划</button>
+      <button class="nav-item" data-view="details"><svg class="ui-icon" aria-hidden="true"><use href="#i-details"/></svg>课程明细</button>
+      </nav>
+      <div class="nav-title">数据工具</div>
+      <button class="nav-item" id="sideImport"><svg class="ui-icon" aria-hidden="true"><use href="#i-import"/></svg>导入成绩</button>
+      <button class="nav-item" id="sideExport"><svg class="ui-icon" aria-hidden="true"><use href="#i-export"/></svg>导出 CSV</button>
     </aside>
     <main>
-      <section class="filters" id="filterSection">
-        <div class="field"><label for="yearFilter">展示学年</label><select id="yearFilter" class="control"><option value="all">全部学年</option></select></div>
-        <div class="field"><label for="termFilter">学期</label><select id="termFilter" class="control"><option value="all">全部学期</option><option value="1">第一学期</option><option value="2">第二学期</option><option value="3">小学期</option></select></div>
-        <div class="field"><label for="natureFilter">课程性质</label><select id="natureFilter" class="control"><option value="all">全部性质</option><option value="必修">必修</option><option value="选修">选修</option></select></div>
-        <div class="field grow"><label for="searchInput">搜索课程</label><input id="searchInput" class="control" placeholder="输入课程名称或课程代码"></div>
-        <button class="btn btn-ghost" id="resetBtn">重置筛选</button>
+      <section class="overview-heading" id="filterSection">
+        <h2 id="viewTitle">成绩总览</h2>
+        <div class="filters">
+          <div class="field"><label class="visually-hidden" for="yearFilter">学年</label><select id="yearFilter" class="control"><option value="all">全部学年</option></select></div>
+          <div class="field"><label class="visually-hidden" for="termFilter">学期</label><select id="termFilter" class="control"><option value="all">全部学期</option><option value="1">第一学期</option><option value="2">第二学期</option><option value="3">小学期</option></select></div>
+          <div class="field"><label class="visually-hidden" for="natureFilter">课程性质</label><select id="natureFilter" class="control"><option value="all">全部性质</option><option value="必修">必修</option><option value="选修">选修</option></select></div>
+          <button class="btn btn-ghost" id="resetBtn" title="重置全部筛选"><svg class="ui-icon" aria-hidden="true"><use href="#i-reset"/></svg>重置</button>
+        </div>
       </section>
-      <section class="metrics" id="metricsSection">
-        <article class="metric"><div class="label">加权平均分</div><div class="value" id="avgScore">—</div><small>按课程学分加权</small><div class="dot">分</div></article>
-        <article class="metric"><div class="label">加权平均绩点</div><div class="value" id="avgGpa">—</div><small id="gpaHint">五分制</small><div class="dot">G</div></article>
-        <article class="metric"><div class="label">已获学分</div><div class="value" id="totalCredits">0</div><small>及格课程学分</small><div class="dot">✓</div></article>
-        <article class="metric"><div class="label">课程数量</div><div class="value" id="courseCount">0</div><small>当前筛选范围</small><div class="dot">课</div></article>
+      <section class="metrics" id="metricsSection" aria-label="当前筛选统计">
+        <article class="metric">
+          <div class="label">加权平均分</div><div class="value" id="avgScore">—</div><small>按学分加权</small>
+          <svg viewBox="0 0 200 120" aria-hidden="true"><g fill="none" stroke="white" stroke-width=".85"><path opacity="0.14" d="M-2 93C42 109 63 20 111 54S151 17 201 30"/><path opacity="0.15" d="M-2 95C42 110 63 23 111 56S151 14 201 28"/><path opacity="0.17" d="M-2 97C42 111 63 26 111 58S151 11 201 26"/><path opacity="0.18" d="M-2 99C42 112 63 29 111 60S151 8 201 24"/><path opacity="0.19" d="M-2 101C42 113 63 32 111 62S151 5 201 22"/><path opacity="0.21" d="M-2 103C42 114 63 35 111 64S151 2 201 20"/><path opacity="0.22" d="M-2 105C42 115 63 38 111 66S151 -1 201 18"/><path opacity="0.23" d="M-2 107C42 116 63 41 111 68S151 -4 201 16"/><path opacity="0.24" d="M-2 109C42 117 63 44 111 70S151 -7 201 14"/><path opacity="0.26" d="M-2 111C42 118 63 47 111 72S151 -10 201 12"/><path opacity="0.27" d="M-2 113C42 119 63 50 111 74S151 -13 201 10"/><path opacity="0.28" d="M-2 115C42 120 63 53 111 76S151 -16 201 8"/><path opacity="0.30" d="M-2 117C42 121 63 56 111 78S151 -19 201 6"/><path opacity="0.31" d="M-2 119C42 122 63 59 111 80S151 -22 201 4"/></g></svg>
+        </article>
+        <article class="metric">
+          <div class="label">加权平均绩点</div><div class="value" id="avgGpa">—</div><small id="gpaHint">五分制</small>
+          <svg viewBox="0 0 80 80" aria-hidden="true"><path fill="#eee9ff" d="m12 62 27-12 27 12-27 11z"/>
+<path fill="#ada0fc" d="M22 36v15q16 14 34 0V36z"/><path fill="#8b73ea" d="M39 41v17q11-1 17-7V36z"/>
+<path fill="#7b62ea" d="m7 30 32-15 32 15v4L39 49 7 34z"/><path fill="#b5a8ff" d="m7 30 32-15 32 15-32 15z"/>
+<path d="m39 30 24 9v12" fill="none" stroke="#6550cc" stroke-width="2.5"/><circle cx="39" cy="30" r="3" fill="#6954d8"/><rect x="60" y="48" width="6" height="9" rx="3" fill="#8c77ee"/></svg>
+        </article>
+        <article class="metric">
+          <div class="label">已获学分</div><div class="value" id="totalCredits">—</div><small>已通过的课程</small>
+          <svg viewBox="0 0 80 80" aria-hidden="true"><path fill="#d3f5ed" d="m7 58 28-13 35 12-32 16z"/>
+<path fill="#31b19e" d="m10 45 30-13 28 9v13L37 68 10 58z"/><path fill="#8ce2cd" d="m10 45 30-13 28 9-31 14z"/><path fill="#fff" d="m37 58 28-13v7L37 65z"/><path fill="#219884" d="m10 45 27 10v13L10 58z"/>
+<path fill="#45c8ae" d="m14 27 28-12 27 9v13L38 50 14 40z"/><path fill="#9cebd6" d="m14 27 28-12 27 9-31 13z"/><path fill="#f6fffd" d="m38 40 28-12v7L38 47z"/><path fill="#2ca692" d="m14 27 24 10v13L14 40z"/><path fill="#129b89" d="m24 31 28-13 6 2-28 13v10l-3-3-3 1z"/></svg>
+        </article>
+        <article class="metric">
+          <div class="label">课程数量</div><div class="value" id="courseCount">—</div><small id="passHint">当前筛选范围</small>
+          <svg viewBox="0 0 80 80" aria-hidden="true"><path fill="#ffeed6" d="m10 56 29-9 30 11-29 14z"/>
+<g transform="rotate(12 40 40)"><rect x="21" y="14" width="39" height="49" rx="6" fill="#ec9039"/><rect x="18" y="11" width="39" height="49" rx="6" fill="#ffc26a"/><rect x="24" y="18" width="27" height="36" rx="3" fill="#fff9ef"/><path d="M31 28h13m-13 7h10m-10 7h5" stroke="#ffb052" stroke-width="3" stroke-linecap="round"/><rect x="28" y="8" width="18" height="9" rx="3" fill="#e58b31"/></g>
+<circle cx="56" cy="51" r="13" fill="#f59b35"/><path d="m50 51 4 4 8-9" stroke="white" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+        </article>
       </section>
       <section class="analysis-view" id="analysisView"><div class="view-heading"><div><h2>学期分析</h2><p>比较各学期的成绩、绩点、学分和通过情况。</p></div></div>
         <div class="analysis-summary"><article class="analysis-card"><span>表现最佳学期</span><strong id="bestTerm">—</strong><small class="muted" id="bestTermNote">暂无数据</small></article><article class="analysis-card"><span>累计修读学分</span><strong id="analysisCredits">0.0</strong><small class="muted">全部课程学分</small></article><article class="analysis-card"><span>总体通过率</span><strong id="analysisPassRate">—</strong><small class="muted">按课程数量计算</small></article></div>
@@ -138,14 +346,53 @@
         <section class="panel"><div class="panel-head"><div><h3 id="examTitle">个人考试安排</h3><p id="examRangeText">登录后自动读取当前学期考试安排</p></div></div><div class="table-wrap"><table class="exam-table"><thead><tr><th>考试日期</th><th>考试时间</th><th>课程编号</th><th>课程名称</th><th>考场</th><th>校区</th><th>座位号</th><th>准考证号</th><th>授课教师</th><th>考试类别</th><th>状态</th></tr></thead><tbody id="examBody"></tbody></table><div class="analysis-empty" id="examEmpty">请先登录教务系统，考试安排会在成绩和课表之后自动获取</div></div><div class="table-foot"><span id="examSummaryText">共 0 门考试</span><span>暂未发布考试属于正常情况，请留意学校通知</span></div></section>
         <p class="exam-privacy">考试安排默认只保存在本机缓存；创建邮件提醒后，系统会临时保存加密的教务会话并每天检查新增或变更，账号、密码和验证码不会写入数据库。</p>
       </section>
-      <section class="panel" id="detailPanel"><div class="panel-head"><div><h3>课程成绩明细</h3><p id="rangeText">全部学年 · 全部学期</p></div><div class="panel-tools"><button class="btn btn-ghost btn-sm" id="addBtn">手动添加</button><button class="btn btn-ghost btn-sm" id="exportBtn">导出 CSV</button><button class="btn btn-danger btn-sm" id="clearBtn">清空数据</button></div></div>
-        <div class="table-wrap"><table><thead><tr><th>学年学期</th><th>课程代码</th><th>课程名称</th><th>性质</th><th>学分</th><th>成绩</th><th>绩点</th><th>状态</th><th>操作</th></tr></thead><tbody id="gradeBody"></tbody></table><div class="empty" id="emptyState"><div class="icon">▤</div><strong>还没有成绩数据</strong><span>登录同步教务成绩，或从本机导入成绩表</span></div></div>
-        <div class="table-foot"><span id="summaryText">共 0 门课程</span><span>计算仅供参考，请以学校正式成绩单为准</span></div>
+      <section class="panel" id="detailPanel">
+        <div class="panel-head">
+          <h3>课程成绩<span id="rowCount"></span></h3>
+          <div class="panel-tools">
+            <label class="search-box"><svg class="ui-icon" aria-hidden="true"><use href="#i-search"/></svg><input class="control" type="search" id="searchInput" aria-label="搜索课程" placeholder="课程名或代码"></label>
+            <button id="mobileSort" class="btn btn-ghost btn-sm" aria-label="按成绩排序"><svg class="ui-icon" aria-hidden="true"><use href="#i-sort"/></svg><span>成绩</span></button>
+            <button class="btn btn-ghost btn-sm" id="addBtn"><svg class="ui-icon" aria-hidden="true"><use href="#i-add"/></svg><span>手动添加</span></button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table aria-label="课程成绩明细" id="gradeTable">
+            <thead><tr>
+              <th scope="col">课程名称</th>
+              <th scope="col" aria-label="成绩" aria-sort="none"><button id="sortScore" title="按成绩排序">成绩<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M1 6 5 1 9 6Z"/><path d="M1 10 5 15 9 10Z"/></svg></button></th>
+              <th scope="col">绩点</th><th scope="col">学分</th><th scope="col">性质</th>
+              <th scope="col">学年学期</th><th scope="col">状态</th><th scope="col">操作</th>
+            </tr></thead>
+            <tbody id="gradeBody"></tbody>
+          </table>
+          <div class="empty" id="emptyState">
+            <svg class="empty-art" viewBox="0 0 130 88" aria-hidden="true">
+            <ellipse cx="65" cy="77" rx="51" ry="7" fill="#edf1fa"/>
+            <path d="M15 28h63l18 38H23z" fill="#cad7fb"/>
+            <g transform="rotate(10 76 40)"><rect x="44" y="6" width="51" height="62" rx="6" fill="white" stroke="#b4c7f4" stroke-width="2"/>
+              <path d="M54 19h29M54 27h17" stroke="#90a8f6" stroke-width="4" stroke-linecap="round"/></g>
+            <path d="M27 73q-5 0-6-6l-5-24q-1-6 5-6h26l8 6h41q6 0 5 6l-5 19q-1 5-7 5z" fill="#96b4ff"/>
+            <path d="M23 44h29l6 3h44L92 72H29z" fill="#678bf4" opacity=".45"/>
+            <g fill="white" stroke="#395ade" stroke-width="4"><path d="m102 59 11 12" stroke-linecap="round"/><circle cx="92" cy="49" r="14"/></g>
+            <path d="M23 13v10m-5-5h10m80 1v7m-3.5-3.5h7" stroke="#648cf5" stroke-linecap="round" stroke-width="2.5"/>
+          </svg>
+            <strong>还没有成绩数据</strong><span>登录同步教务成绩，或从本机导入成绩表</span>
+            <div><button id="emptyAction" class="btn btn-ghost btn-sm">导入成绩</button></div>
+          </div>
+        </div>
+        <div class="table-foot"><span id="summaryText"></span><span>以学校正式成绩单为准</span></div>
       </section>
     </main>
   </div>
 </div>
-<nav class="mobile-nav" aria-label="页面导航"><button class="active" data-view="overview">成绩</button><button data-view="analysis">分析</button><button data-view="schedule">课表</button><button data-view="exams">考试</button><button data-view="plan">计划</button><button data-view="details">明细</button></nav>
+<nav class="mobile-nav" aria-label="页面导航">
+      <button class="active" data-view="overview" aria-current="page"><svg class="ui-icon" aria-hidden="true"><use href="#i-overview"/></svg>成绩</button>
+      <button data-view="analysis"><svg class="ui-icon" aria-hidden="true"><use href="#i-analysis"/></svg>分析</button>
+      <button data-view="schedule"><svg class="ui-icon" aria-hidden="true"><use href="#i-schedule"/></svg>课表</button>
+      <button data-view="exams"><svg class="ui-icon" aria-hidden="true"><use href="#i-exams"/></svg>考试</button>
+      <button data-view="plan"><svg class="ui-icon" aria-hidden="true"><use href="#i-plan"/></svg>计划</button>
+      <button data-view="details"><svg class="ui-icon" aria-hidden="true"><use href="#i-details"/></svg>明细</button>
+</nav>
 
 <div class="modal-backdrop" id="importModal"><div class="modal"><div class="modal-head"><div><h3>获取 / 导入成绩</h3><p>推荐使用复制粘贴，兼容绝大多数教务系统表格。</p></div><button class="close" data-close="importModal">×</button></div>
   <div class="tabs"><button class="tab active" data-tab="pastePane">复制粘贴</button><button class="tab" data-tab="filePane">CSV 文件</button><button class="tab" data-tab="fetchPane">登录获取</button></div>
@@ -239,19 +486,81 @@ function persistDashboardCache(){const days=Number($('#cacheRetention')?.value)|
   function normalize(r){let year=clean(r.year),term=clean(r.term);const both=(year+' '+term).match(/(20\d{2})\s*[-—至]\s*(20\d{2}).*?[-—\s]([123])(?:\D|$)/);if(both){year=both[1]+'-'+both[2];term=both[3]}const ym=year.match(/(20\d{2})\D+(20\d{2})/);if(ym)year=ym[1]+'-'+ym[2];const tm=term.match(/(?:第?([一二三123])学期|[-—\s]([123])\s*$|^([123])$)/);if(tm){const value=tm[1]||tm[2]||tm[3];term=({一:'1',二:'2',三:'3'})[value]||value}return{id:r.id||uid(),year:year||'未标注',term:term||'1',code:clean(r.code),name:clean(r.name)||'未命名课程',nature:/选修/.test(clean(r.nature))?'选修':'必修',credit:Math.max(0,number(r.credit)??0),score:clean(r.score),gpa:r.gpa===''||r.gpa==null?null:number(r.gpa)}}
   function filtered(){const y=$('#yearFilter').value,t=$('#termFilter').value,n=$('#natureFilter').value,q=clean($('#searchInput').value).toLowerCase();return grades.filter(r=>(y==='all'||r.year===y)&&(t==='all'||r.term===t)&&(n==='all'||r.nature===n)&&(!q||(r.name+' '+r.code).toLowerCase().includes(q)))}
   function fmt(n,d=2){return Number.isFinite(n)?n.toFixed(d):'—'}
+  let gradeSort='none';
+  function orderedGrades(){
+    const rows=filtered();
+    if(gradeSort==='none')return rows;
+    const direction=gradeSort==='ascending'?1:-1;
+    return rows.sort((a,b)=>{
+      const x=numericScore(a.score),y=numericScore(b.score);
+      if(x===null||y===null)return Number(x===null)-Number(y===null);
+      return direction*(x-y);
+    });
+  }
+  function gradeRow(r){
+    const name=escapeHtml(r.name),id=escapeHtml(r.id),passed=isPassed(r);
+    const score=escapeHtml(clean(r.score)||'—');
+    return `<tr>
+      <td class="course"><strong>${name}</strong><small>${escapeHtml(r.code||'—')}</small></td>
+      <td class="score${passed?'':' bad'}" aria-label="成绩 ${score}">${score}</td>
+      <td class="grade-gpa"><span class="cell-label">绩点 </span>${fmt(calcGpa(r))}</td>
+      <td class="grade-credit">${escapeHtml(r.credit)}<span class="cell-label"> 学分</span></td>
+      <td class="grade-nature"><span class="tag ${r.nature==='必修'?'required':''}">${escapeHtml(r.nature)}</span></td>
+      <td class="grade-term">${escapeHtml(r.year)} · ${termName(r.term)}</td>
+      <td class="grade-state"><span class="result ${passed?'passed':'failed'}">${passed?'已通过':'未通过'}</span></td>
+      <td class="row-actions">
+        <button class="edit" data-id="${id}" aria-label="编辑${name}" title="编辑"><svg class="ui-icon" aria-hidden="true"><use href="#i-edit"/></svg></button>
+        <button class="del" data-id="${id}" aria-label="删除${name}" title="删除"><svg class="ui-icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
+      </td>
+    </tr>`;
+  }
+  function renderGradeList(rows){
+    $('#gradeBody').innerHTML=rows.map(gradeRow).join('');
+    $('#gradeTable').hidden=!rows.length;
+    $('#rowCount').textContent=rows.length;
+    $('#clearBtn').hidden=!grades.length;
+    const empty=$('#emptyState'),noMatch=grades.length>0;
+    empty.hidden=!!rows.length;
+    if(!rows.length){
+      empty.querySelector('strong').textContent=noMatch?'未找到匹配的课程':'还没有成绩数据';
+      empty.querySelector('span').textContent=noMatch?'试试其他课程名称或放宽筛选条件。':'登录同步教务成绩，或从本机导入成绩表。';
+      $('#emptyAction').textContent=noMatch?'重置筛选':'导入成绩';
+    }
+    $('#sortScore').closest('th').setAttribute('aria-sort',gradeSort);
+    const sortText={none:'成绩',descending:'从高到低',ascending:'从低到高'}[gradeSort];
+    $('#mobileSort span').textContent=sortText;
+    $('#mobileSort').setAttribute('aria-label','按成绩排序：'+(gradeSort==='none'?'原顺序':sortText));
+    $('#mobileSort').disabled=rows.length<2;
+  }
   function render(){
     const old=$('#yearFilter').value,years=[...new Set(grades.map(x=>x.year))].sort().reverse();$('#yearFilter').innerHTML='<option value="all">全部学年</option>'+years.map(y=>`<option>${escapeHtml(y)}</option>`).join('');if(years.includes(old)||old==='all')$('#yearFilter').value=old;
-    const rows=filtered(),body=$('#gradeBody');body.innerHTML=rows.map(r=>{const s=numericScore(r.score),g=calcGpa(r),cls=s===null?'':s>=85?'good':s>=60?'warn':'bad';return `<tr><td>${escapeHtml(r.year)} · ${termName(r.term)}</td><td class="muted">${escapeHtml(r.code||'—')}</td><td class="course">${escapeHtml(r.name)}</td><td><span class="tag ${r.nature==='必修'?'required':''}">${r.nature}</span></td><td>${r.credit}</td><td class="score ${cls}">${escapeHtml(r.score||'—')}</td><td>${fmt(g)}</td><td>${isPassed(r)?'<span style="color:var(--green)">已通过</span>':'<span style="color:var(--red)">未通过</span>'}</td><td><button class="btn btn-ghost btn-sm edit" data-id="${r.id}">编辑</button> <button class="btn btn-danger btn-sm del" data-id="${r.id}">删除</button></td></tr>`}).join('');
-    $('#emptyState').style.display=rows.length?'none':'block';body.closest('table').style.display=rows.length?'table':'none';
+    const rows=orderedGrades();
+    renderGradeList(rows);
     const scored=rows.filter(r=>numericScore(r.score)!==null&&r.credit>0),scoreCredits=scored.reduce((a,r)=>a+r.credit,0),avg=scoreCredits?scored.reduce((a,r)=>a+numericScore(r.score)*r.credit,0)/scoreCredits:null;
     const gpaRows=rows.filter(r=>calcGpa(r)!==null&&r.credit>0),gpaCredits=gpaRows.reduce((a,r)=>a+r.credit,0),gavg=gpaCredits?gpaRows.reduce((a,r)=>a+calcGpa(r)*r.credit,0)/gpaCredits:null;
     $('#avgScore').textContent=fmt(avg);$('#avgGpa').textContent=fmt(gavg);$('#totalCredits').textContent=fmt(rows.filter(isPassed).reduce((a,r)=>a+r.credit,0),1);$('#courseCount').textContent=rows.length;$('#gpaHint').textContent=settings.scheme==='standard4'?'四分制':settings.scheme==='none'?'仅原始绩点':'五分制';
-    $('#summaryText').textContent=`共 ${rows.length} 门课程 · 计入平均分 ${scored.length} 门 · 计入绩点 ${gpaRows.length} 门`;$('#rangeText').textContent=($('#yearFilter').selectedOptions[0]?.textContent||'全部学年')+' · '+($('#termFilter').selectedOptions[0]?.textContent||'全部学期');updateSchemeNote();renderAnalysis();if(planLoaded)renderPlan();
+    $('#passHint').textContent=rows.length?'已通过 '+rows.filter(isPassed).length+' 门':'当前筛选范围';
+    $('#summaryText').textContent=`共 ${rows.length} 门课程 · 计入平均分 ${scored.length} 门 · 计入绩点 ${gpaRows.length} 门`;
+    updateSchemeNote();renderAnalysis();if(planLoaded)renderPlan();
   }
   function semesterStats(rows){const scored=rows.filter(r=>numericScore(r.score)!==null&&r.credit>0),scoreCredits=scored.reduce((a,r)=>a+r.credit,0),gpaRows=rows.filter(r=>calcGpa(r)!==null&&r.credit>0),gpaCredits=gpaRows.reduce((a,r)=>a+r.credit,0);return{courses:rows.length,credits:rows.reduce((a,r)=>a+r.credit,0),earned:rows.filter(isPassed).reduce((a,r)=>a+r.credit,0),avg:scoreCredits?scored.reduce((a,r)=>a+numericScore(r.score)*r.credit,0)/scoreCredits:null,gpa:gpaCredits?gpaRows.reduce((a,r)=>a+calcGpa(r)*r.credit,0)/gpaCredits:null,passRate:rows.length?rows.filter(isPassed).length/rows.length*100:null}}
   function renderAnalysis(){const groups=new Map();for(const row of grades){const key=row.year+'|'+row.term;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row)}const items=[...groups.entries()].map(([key,rows])=>{const [year,term]=key.split('|');return{year,term,label:year+' · '+termName(term),...semesterStats(rows)}}).sort((a,b)=>a.year.localeCompare(b.year)||Number(a.term)-Number(b.term));const total=semesterStats(grades),best=items.filter(x=>x.avg!==null).sort((a,b)=>b.avg-a.avg)[0];$('#bestTerm').textContent=best?best.label:'—';$('#bestTermNote').textContent=best?`加权平均分 ${fmt(best.avg)}`:'暂无数据';$('#analysisCredits').textContent=fmt(total.credits,1);$('#analysisPassRate').textContent=total.passRate===null?'—':fmt(total.passRate,1)+'%';$('#trendList').innerHTML=items.length?items.map(x=>`<div class="trend-row"><div class="trend-label">${escapeHtml(x.label)}</div><div>${fmt(x.avg)} 分</div><div class="trend-track"><div class="trend-fill" style="width:${Math.max(0,Math.min(100,x.avg||0))}%"></div></div><div class="trend-gpa">GPA ${fmt(x.gpa)}</div></div>`).join(''):'<div class="analysis-empty">暂无成绩数据，请先登录并获取成绩</div>';const body=$('#analysisBody');body.innerHTML=items.map(x=>`<tr><td class="course">${escapeHtml(x.label)}</td><td>${x.courses}</td><td>${fmt(x.credits,1)}</td><td>${fmt(x.earned,1)}</td><td class="score ${x.avg>=85?'good':x.avg>=60?'warn':'bad'}">${fmt(x.avg)}</td><td>${fmt(x.gpa)}</td><td>${x.passRate===null?'—':fmt(x.passRate,1)+'%'}</td></tr>`).join('');$('#analysisEmpty').style.display=items.length?'none':'block';body.closest('table').style.display=items.length?'table':'none'}
-  let currentView='overview';
-  function switchView(view){currentView=view;const overview=view==='overview',details=view==='details',analysis=view==='analysis',schedule=view==='schedule',plan=view==='plan',exams=view==='exams';$('#filterSection').style.display=analysis||schedule||plan||exams?'none':'';$('#metricsSection').style.display=overview?'':'none';$('#detailPanel').style.display=analysis||schedule||plan||exams?'none':'';$('#analysisView').style.display=analysis?'block':'none';$('#scheduleView').style.display=schedule?'block':'none';$('#planView').style.display=plan?'block':'none';$('#examView').style.display=exams?'block':'none';$$('[data-view]').forEach(item=>item.classList.toggle('active',item.dataset.view===view));if(details)$('#detailPanel').scrollIntoView({behavior:'smooth',block:'start'});window.scrollTo({top:0,behavior:'smooth'})}
+  function switchView(view){
+    const overview=view==='overview',gradesView=overview||view==='details';
+    $('#viewTitle').textContent=overview?'成绩总览':'课程明细';
+    $('#filterSection').style.display=gradesView?'':'none';
+    $('#metricsSection').style.display=overview?'':'none';
+    $('#detailPanel').style.display=gradesView?'':'none';
+    for(const key of ['analysis','schedule','plan','exam']){
+      $('#'+key+'View').style.display=view===(key==='exam'?'exams':key)?'block':'none';
+    }
+    $$('[data-view]').forEach(item=>{
+      const active=item.dataset.view===view;
+      item.classList.toggle('active',active);
+      if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
+    });
+    window.scrollTo({top:0});
+  }
   function escapeHtml(s){return clean(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function termName(t){return t==='1'?'第一学期':t==='2'?'第二学期':'小学期'}
   function detectDelimiter(line){const counts=[['\t',(line.match(/\t/g)||[]).length],[',',(line.match(/,/g)||[]).length],['，',(line.match(/，/g)||[]).length]];counts.sort((a,b)=>b[1]-a[1]);return counts[0][1]?counts[0][0]:null}
@@ -259,7 +568,7 @@ function persistDashboardCache(){const days=Number($('#cacheRetention')?.value)|
   function matchHeader(cell){const c=clean(cell).replace(/\s/g,'');for(const [key,names] of Object.entries(aliases))if(names.some(n=>c===n||c.includes(n)))return key;return null}
   function parseText(text){const lines=text.replace(/\r/g,'').split('\n').map(x=>x.trimEnd()).filter(x=>x.trim());if(!lines.length)return[];let headerIndex=-1,map={},delim=null;for(let i=0;i<Math.min(lines.length,12);i++){const d=detectDelimiter(lines[i]),cells=csvLine(lines[i],d),m={};cells.forEach((c,j)=>{const k=matchHeader(c);if(k&&m[k]===undefined)m[k]=j});if(m.name!==undefined&&(m.score!==undefined||m.credit!==undefined)){headerIndex=i;map=m;delim=d;break}}if(headerIndex<0)throw new Error('没有识别到表头，请确保包含课程名称、成绩和学分');const result=[];for(let i=headerIndex+1;i<lines.length;i++){const cells=csvLine(lines[i],delim);if(cells.length<2)continue;const r={};Object.entries(map).forEach(([k,j])=>r[k]=cells[j]);if(clean(r.name)&&!matchHeader(r.name))result.push(normalize(r))}return result}
   function mergeRows(rows){let added=0,updated=0;rows.forEach(r=>{const idx=grades.findIndex(x=>(r.code&&x.code===r.code&&x.year===r.year&&x.term===r.term)||(!r.code&&x.name===r.name&&x.year===r.year&&x.term===r.term));if(idx>=0){grades[idx]={...grades[idx],...r,id:grades[idx].id,officialUntil:r.officialUntil&&grades[idx].officialUntil?r.officialUntil:undefined};updated++}else{grades.push(r);added++}});save();render();toast(`已导入 ${added} 门，更新 ${updated} 门课程`)}
-  function exportCsv(){const rows=filtered();if(!rows.length)return toast('当前没有可导出的数据');const headers=['学年','学期','课程代码','课程名称','课程性质','学分','成绩','绩点'];const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv='\ufeff'+[headers,...rows.map(r=>[r.year,r.term,r.code,r.name,r.nature,r.credit,r.score,fmt(calcGpa(r))])].map(x=>x.map(esc).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='成绩明细_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+  function exportCsv(){const rows=orderedGrades();if(!rows.length)return toast('当前没有可导出的数据');const headers=['学年','学期','课程代码','课程名称','课程性质','学分','成绩','绩点'];const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv='\ufeff'+[headers,...rows.map(r=>[r.year,r.term,r.code,r.name,r.nature,r.credit,r.score,fmt(calcGpa(r))])].map(x=>x.map(esc).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='成绩明细_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
   function edit(row){$('#editTitle').textContent=row?'编辑课程成绩':'添加课程成绩';$('#editId').value=row?.id||'';$('#editYear').value=row?.year||guessYear();$('#editTerm').value=row?.term||'1';$('#editCode').value=row?.code||'';$('#editNature').value=row?.nature||'必修';$('#editName').value=row?.name||'';$('#editCredit').value=row?.credit??'';$('#editScore').value=row?.score||'';$('#editGpa').value=row?.gpa??'';openModal('editModal')}
   function guessYear(){const d=new Date(),y=d.getMonth()>=7?d.getFullYear():d.getFullYear()-1;return y+'-'+(y+1)}
   function updateSchemeNote(){const s=$('#schemeNote');if(!s)return;s.textContent=settings.scheme==='linear5'?'示例：85 分换算为 3.50，60 分换算为 1.00，低于 60 分为 0。':settings.scheme==='standard4'?'采用 4.0 分段制：90+ 为 4.0，85–89 为 3.7，依次递减。':'不做成绩到绩点的换算；缺少原始绩点的课程不会计入加权平均绩点。'}
@@ -439,7 +748,7 @@ function persistDashboardCache(){const days=Number($('#cacheRetention')?.value)|
   }
   $('#retryGradesBtn').onclick=()=>syncDashboard(true);
   ['importBtn','sideImport'].forEach(id=>$('#'+id).onclick=()=>openModal('importModal'));['exportBtn','sideExport'].forEach(id=>$('#'+id).onclick=exportCsv);$('#loginBtn').onclick=openDirectLogin;$('#integratedLoginBtn').onclick=()=>{closeModal('importModal');openDirectLogin()};$('#settingsBtn').onclick=()=>openModal('settingsModal');$('#addBtn').onclick=()=>edit(null);
-  $$('[data-view]').forEach(item=>{item.onclick=()=>switchView(item.dataset.view);item.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();switchView(item.dataset.view)}}});
+  $$('[data-view]').forEach(item=>item.onclick=()=>switchView(item.dataset.view));
   $('#loginCaptchaImg').onclick=refreshCaptcha;$('#loginCaptchaImg').onload=recognizeCaptcha;$('#loginCaptchaImg').onerror=()=>{captchaOcrRun++;setLoginProgress('验证码加载失败，请点击图片重试','error')};$('#captchaOcrToggle').onchange=()=>{$('#captchaOcrToggle').checked&&$('#loginCaptchaImg').complete?recognizeCaptcha():(captchaOcrRun++,setLoginProgress('请输入账号、密码和图片验证码'))};$('#loginCaptcha').addEventListener('input',event=>{if(event.isTrusted)captchaOcrRun++});
   $('#directLoginForm').onsubmit=async e=>{
     e.preventDefault();const button=$('#loginSubmitBtn');if(button.disabled||!requireApi())return;
@@ -472,12 +781,31 @@ function persistDashboardCache(){const days=Number($('#cacheRetention')?.value)|
   function updateLegacyButton(){legacyButton.hidden=authenticated||!localStorage.getItem(SCOPE_KEY)||!['xaut-grade-dashboard-v2','xaut-dashboard-cache-v1','xaut-reminder-token-v1'].some(key=>localStorage.getItem(key))}
   legacyButton.onclick=()=>{localStorage.removeItem(SCOPE_KEY);useCacheScope('');resetDashboardView();updateLegacyButton();$('#syncState').classList.remove('warning');$('#authStatus').textContent='旧版本机数据 · 未关联账号'};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&weekScheduleLoaded)renderWeekSchedule()});window.addEventListener('focus',()=>{if(weekScheduleLoaded)renderWeekSchedule()});
-  ['yearFilter','termFilter','natureFilter'].forEach(id=>$('#'+id).onchange=render);$('#searchInput').oninput=render;$('#resetBtn').onclick=()=>{$('#yearFilter').value='all';$('#termFilter').value='all';$('#natureFilter').value='all';$('#searchInput').value='';render()};
+  ['yearFilter','termFilter','natureFilter'].forEach(id=>$('#'+id).onchange=render);
+  $('#searchInput').oninput=render;
+  $('#resetBtn').onclick=()=>{
+    $('#yearFilter').value=$('#termFilter').value=$('#natureFilter').value='all';
+    $('#searchInput').value='';gradeSort='none';render();
+  };
+  $('#emptyAction').onclick=()=>grades.length?$('#resetBtn').click():openModal('importModal');
+  $('#mobileSort').onclick=$('#sortScore').onclick=()=>{
+    gradeSort={none:'descending',descending:'ascending',ascending:'none'}[gradeSort];
+    renderGradeList(orderedGrades());
+    $('#detailPanel .table-wrap').scrollTop=0;
+  };
   $('#parseBtn').onclick=()=>{try{const rows=parseText($('#pasteInput').value);if(!rows.length)throw new Error('未识别到课程数据');mergeRows(rows);$('#pasteInput').value='';closeModal('importModal')}catch(e){toast(e.message)}};
   $('#fileInput').onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{mergeRows(parseText(reader.result));closeModal('importModal')}catch(err){toast(err.message)}};reader.readAsText(file,'UTF-8');e.target.value=''};
   $('#openSystemBtn').onclick=()=>window.open('https://jwgl.xaut.edu.cn/jsxsd/','_blank','noopener');
   $('#clearBtn').onclick=()=>{if(!grades.length)return;if(confirm('确定清空全部成绩吗？此操作不可撤销。')){grades=[];save();render();toast('成绩数据已清空')}};
-  $('#gradeBody').onclick=e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.classList.contains('edit'))edit(grades.find(x=>x.id===id));if(e.target.classList.contains('del')&&confirm('删除这门课程？')){grades=grades.filter(x=>x.id!==id);save();render();toast('已删除')}};
+  $('#gradeBody').onclick=e=>{
+    const button=e.target.closest('button[data-id]');
+    if(!button)return;
+    const id=button.dataset.id;
+    if(button.classList.contains('edit'))edit(grades.find(x=>x.id===id));
+    if(button.classList.contains('del')&&confirm('删除这门课程？')){
+      grades=grades.filter(x=>x.id!==id);save();render();toast('已删除');
+    }
+  };
   $('#editForm').onsubmit=e=>{e.preventDefault();const row=normalize({id:$('#editId').value||uid(),year:$('#editYear').value,term:$('#editTerm').value,code:$('#editCode').value,name:$('#editName').value,nature:$('#editNature').value,credit:$('#editCredit').value,score:$('#editScore').value,gpa:$('#editGpa').value});const idx=grades.findIndex(x=>x.id===row.id);if(idx>=0)grades[idx]=row;else grades.push(row);save();render();closeModal('editModal');toast('课程已保存')};
   $('#cacheRetention').value=['7','30'].includes(localStorage.getItem(CACHE_PREF_KEY))?localStorage.getItem(CACHE_PREF_KEY):'7';$('#cacheRetention').onchange=e=>localStorage.setItem(CACHE_PREF_KEY,e.target.value);$('#gpaScheme').value=settings.scheme;$('#gpaScheme').onchange=e=>{settings.scheme=e.target.value;save();render()};restoreDashboardCache();render();updateLegacyButton();
 })();

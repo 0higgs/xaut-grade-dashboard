@@ -22,7 +22,10 @@ const cachedDesktop = `<script>
   localStorage.setItem('xaut-active-cache-scope',scope);
   localStorage.setItem('xaut-grade-dashboard-v2',JSON.stringify([{name:'旧版课程'}]));
   localStorage.setItem('xaut-dashboard-cache-v1:'+scope,JSON.stringify({
-    expiresAt:Date.now()+86400000,grades:[{name:'缓存课程',year:'2025-2026',term:'1',credit:1,score:'88',nature:'必修'}]
+    expiresAt:Date.now()+86400000,grades:[
+      {name:'缓存课程',year:'2025-2026',term:'1',credit:1,score:'88',nature:'必修'},
+      {name:'大学物理',year:'2025-2026',term:'2',credit:2,score:'100',nature:'选修'}
+    ]
   }));
 </script>`;
 const injectedTest = `<script>
@@ -46,6 +49,23 @@ const injectedTest = `<script>
     check(visible('#importModal'),'import modal');q('[data-close="importModal"]').click();menu.open=false;
     if(desktop){
       check(q('#gradeBody').textContent.includes('缓存课程')&&!visible('#retryGradesBtn'),'cached grades');
+      const search=value=>{q('#searchInput').value=value;q('#searchInput').dispatchEvent(new Event('input',{bubbles:true}))};
+      search('物理');
+      check(q('#gradeBody').rows.length===1&&q('#gradeBody .course').textContent.includes('大学物理'),'filter by course');
+      search('无此课程');
+      check(visible('#emptyState')&&q('#emptyState').innerText.includes('未找到'),'distinct empty search');
+      q('#resetBtn').click();
+      check(!q('#searchInput').value&&!visible('#emptyState')&&q('#gradeBody').rows.length===2,'reset grade filters');
+      check(visible('#sortScore'),'score sort button');
+      const directions=new Set();
+      for(let i=0;i<2;i++){
+        q('#sortScore').click();
+        const direction=q('#sortScore').closest('th').getAttribute('aria-sort');
+        const scores=[...document.querySelectorAll('#gradeBody .score')].map(cell=>cell.textContent.trim()).join(',');
+        check(scores===({ascending:'88,100',descending:'100,88'})[direction],'numeric score sort and aria-sort');
+        directions.add(direction);
+      }
+      check(directions.size===2,'score sort toggles');
       q('main').style.minHeight='200vh';
       const firstNav=q('.sidebar .nav-item'),initialTop=firstNav.getBoundingClientRect().top;
       window.scrollTo({top:400,behavior:'instant'});
@@ -66,6 +86,12 @@ const injectedTest = `<script>
     const scheduleRows=document.querySelectorAll('#scheduleTableWrap .schedule-table tr').length,weekCards=document.querySelectorAll('#weekDayGrid .week-course-card').length,planRows=document.querySelectorAll('#planBody tr').length,examRows=document.querySelectorAll('#examBody tr').length;
     if(rows===2&&scheduleRows===2&&weekCards===3&&planRows===3&&examRows===2){
       clearInterval(timer);
+      for(const selector of ['#gradeBody tr .course','#gradeBody tr .score']){
+        const rect=q(selector)?.getBoundingClientRect();
+        if(!visible(selector)||rect.left<0||rect.right>document.documentElement.clientWidth){
+          result.textContent='FAIL|mobile grade outside viewport: '+selector;return;
+        }
+      }
       document.querySelector('.mobile-nav [data-view="schedule"]').click();
       const scheduleDisplay=getComputedStyle(document.querySelector('#scheduleView')).display;
       const cards=[...document.querySelectorAll('.course-card')],visibleCards=cards.filter(card=>!card.hidden).length,sameCourseColor=cards[0].style.getPropertyValue('--course')===cards[2].style.getPropertyValue('--course'),notesText=document.querySelector('#scheduleNotes').textContent,courseNames=cards.map(card=>card.querySelector('.course-name').textContent);
