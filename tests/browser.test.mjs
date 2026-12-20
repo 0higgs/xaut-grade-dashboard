@@ -16,10 +16,39 @@ const tables = [
   ['2024-2025-2', '大学物理', '92', '4', '4.2']
 ].map(([term, name, score, credit, gpa]) => `<table id="dataList"><tr><th>开课学期</th><th>课程编号</th><th>课程名称</th><th>成绩</th><th>学分</th><th>绩点</th></tr><tr><td>${term}</td><td>C001</td><td>${name}</td><td>${score}</td><td>${credit}</td><td>${gpa}</td></tr></table>`);
 
+// Reproduce the desktop case: one cached account, older local grades and no login.
+const cachedDesktop = `<script>
+  const scope='a'.repeat(64);
+  localStorage.setItem('xaut-active-cache-scope',scope);
+  localStorage.setItem('xaut-grade-dashboard-v2',JSON.stringify([{name:'旧版课程'}]));
+  localStorage.setItem('xaut-dashboard-cache-v1:'+scope,JSON.stringify({
+    expiresAt:Date.now()+86400000,grades:[{name:'缓存课程',year:'2025-2026',term:'1',credit:1,score:'88',nature:'必修'}]
+  }));
+</script>`;
 const injectedTest = `<script>
 (()=>{
   const RealDate=Date,fixedNow='2026-09-24T08:30:00+08:00';window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[fixedNow]))}static now(){return new RealDate(fixedNow).getTime()}static parse(value){return RealDate.parse(value)}static UTC(...args){return RealDate.UTC(...args)}};
   const result=document.createElement('pre');result.id='browser-test-result';document.body.appendChild(result);
+  const q=s=>document.querySelector(s),menu=q('#moreActions'),desktop=location.search==='?cached';
+  const visible=s=>Boolean(q(s)?.getClientRects().length&&q(s).checkVisibility({visibilityProperty:true,opacityProperty:true}));
+  const check=(ok,label)=>{if(!ok)throw new Error(label)};
+  try{
+    check((innerWidth>980)===desktop,'wrong viewport');
+    check(!q('#heroSection')&&visible('#loginBtn')&&visible('#moreActions summary'),'compact header');
+    check(!visible('#settingsBtn')&&!visible('#legacyButton')&&!visible('#logoutBtn')&&!visible('#retryGradesBtn'),'initial actions');
+    q('#moreActions summary').click();
+    check(visible('#settingsBtn')&&visible('#moreActions a[href="privacy.html"]')&&!visible('#logoutBtn'),'signed-out menu');
+    check(visible('#legacyButton')===desktop&&visible('#importBtn')===!desktop,'conditional menu items');
+    q('#settingsBtn').click();check(visible('#settingsModal'),'settings modal');q('[data-close="settingsModal"]').click();
+    if(!desktop&&!menu.open)q('#moreActions summary').click();
+    const importAction=desktop?'#sideImport':'#importBtn';
+    check(visible(importAction),'missing import');q(importAction).click();
+    check(visible('#importModal'),'import modal');q('[data-close="importModal"]').click();menu.open=false;
+    if(desktop){
+      check(q('#gradeBody').textContent.includes('缓存课程')&&!visible('#retryGradesBtn'),'cached grades');
+      result.textContent='PASS|desktop';return;
+    }
+  }catch(error){result.textContent='FAIL|'+error.message;return}
   window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async image=>{document.body.dataset.ocrInputType=image.tagName;return{data:{text:'ABCD',confidence:99}}}})};
   document.querySelector('#loginBtn').click();
   document.querySelector('#loginAccount').value='20250001';
@@ -43,10 +72,13 @@ const injectedTest = `<script>
       const cache=JSON.parse(localStorage.getItem('xaut-dashboard-cache-v1:'+localStorage.getItem('xaut-active-cache-scope'))||'null'),examValues=[getComputedStyle(document.querySelector('#examView')).display,examRows,document.querySelector('#examCount').textContent,document.querySelector('#nextExamName').textContent,document.querySelector('#nextExamTime').textContent,document.querySelector('#nextExamCountdown').textContent,document.querySelector('#examStatus').textContent,document.querySelectorAll('#examTerm option').length,document.querySelector('#examReminderBtn')!==null,cache?.days===7,cache?.examItems?.length===2,cache?.weekScheduleEvents?.length===3];
       document.querySelector('.mobile-nav [data-view="analysis"]').click();
       const values=[rows,document.querySelectorAll('#yearFilter option').length,getComputedStyle(document.querySelector('.mobile-nav')).display,scheduleDisplay,scheduleRows,cards.length,visibleCards,sameCourseColor,courseNames.includes('大学物理(上)'),courseNames.includes('人工智能探秘'),!courseNames.includes('未命名课程'),document.querySelectorAll('.two-courses .course-card').length===2,document.querySelectorAll('.single-course .course-card').length===1,document.querySelector('.course-switcher')===null,document.body.dataset.icsDownload?.endsWith('.ics'),document.querySelector('#scheduleWeekOne').value==='2025-03-03',notesText.includes('电子CAE综合实训 · 李老师'),!notesText.includes('有课表课程'),document.querySelector('#scheduleExportBtn')!==null,...weeklyValues,...planValues,...examValues,getComputedStyle(document.querySelector('#analysisView')).display,document.querySelectorAll('#analysisBody tr').length,document.documentElement.scrollWidth<=window.innerWidth,document.body.dataset.ocrValue==='abcd',document.body.dataset.ocrInputType==='CANVAS'];
-      document.querySelector('#logoutBtn').click();
+      if(!visible('#loginBtn')||visible('#logoutBtn')||visible('#retryGradesBtn')){result.textContent='FAIL|signed-in actions';return}
+      q('#moreActions summary').click();
+      if(!visible('#logoutBtn')||visible('#legacyButton')){result.textContent='FAIL|signed-in menu';return}
+      q('#logoutBtn').click();
       setTimeout(async()=>{
         values.push(document.querySelector('#loginBtn').hidden,document.querySelector('#logoutBtn').hidden);
-        const q=s=>document.querySelector(s),captchaImg=q('#loginCaptchaImg'),nativeFetch=window.fetch;
+        const captchaImg=q('#loginCaptchaImg'),nativeFetch=window.fetch;
         let mode='broken',captchaChanges=0,examRequests=0,gradeRequests=0;
         const src=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
         Object.defineProperty(captchaImg,'src',{get(){return src.get.call(this)},set(v){captchaChanges++;src.set.call(this,v)}});
@@ -62,9 +94,12 @@ const injectedTest = `<script>
         };
         async function login(account){q('#loginAccount').value=account;q('#loginPassword').value='mock';q('#loginCaptcha').value='1234';await q('#directLoginForm').onsubmit({preventDefault(){}})}
         try{
+          check(visible('#loginBtn')&&!visible('#logoutBtn')&&!visible('#retryGradesBtn'),'signed-out actions');
           await login('20250001');
+          check(visible('#retryGradesBtn'),'missing retry after grade failure');
           const preserved=q('#gradeBody').rows.length===2&&examRequests===1&&!q('#retryGradesBtn').hidden&&!q('#logoutBtn').hidden&&q('#authStatus').textContent.includes('GRADE_STRUCTURE');
           mode='healthy';await q('#retryGradesBtn').onclick();
+          check(!visible('#retryGradesBtn'),'retry still visible after recovery');
           const retried=gradeRequests===2&&examRequests===1&&q('#retryGradesBtn').hidden&&captchaChanges===0;
           await q('#logoutBtn').onclick();mode='empty';
           const oldScope='f'.repeat(64),oldCache='xaut-dashboard-cache-v1:'+oldScope,oldGrades='xaut-grade-dashboard-v2:'+oldScope;
@@ -72,7 +107,8 @@ const injectedTest = `<script>
           localStorage.setItem(oldGrades,JSON.stringify([{name:'过期的教务成绩',officialUntil:Date.now()-1},{name:'手动导入'}]));
           await login('20259999');
           const isolatedEmpty=q('#gradeBody').rows.length===0&&q('#authStatus').textContent.includes('暂无已发布成绩')&&q('#retryGradesBtn').hidden&&!q('#logoutBtn').hidden&&examRequests===2&&!localStorage.getItem(oldCache)&&JSON.parse(localStorage.getItem(oldGrades)).length===1;
-          mode='expired';await q('#retryGradesBtn').onclick();
+          mode='expired';q('#loginBtn').click();await new Promise(resolve=>setTimeout(resolve,40));
+          check(visible('#loginBtn')&&!visible('#retryGradesBtn')&&gradeRequests===4,'expired session handling');
           const expired=q('#logoutBtn').hidden&&!q('#loginBtn').hidden&&captchaChanges===0;
           values.push(preserved,retried,isolatedEmpty,expired);result.textContent='PASS|'+values.join('|');
         }catch(error){result.textContent='FAIL|'+error.message}
@@ -135,8 +171,10 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify({ ok: true }));
     return;
   }
-  if (req.url === '/' || req.url === '/index.html') {
-    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace('</body>', `${injectedTest}</body>`);
+  if (req.url === '/' || req.url === '/index.html' || req.url === '/?cached') {
+    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8')
+      .replace('</head>', (req.url === '/?cached' ? cachedDesktop : '') + '</head>')
+      .replace('</body>', `${injectedTest}</body>`);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
     return;
@@ -146,13 +184,13 @@ const server = http.createServer(async (req, res) => {
 
 await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
 
-try {
+async function runBrowser(width, query = '') {
   const chrome = spawn(chromePath, [
     '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-gpu-sandbox', '--disable-software-rasterizer',
     '--disable-gpu-compositing', '--disable-gpu-shader-disk-cache', '--disable-crash-reporter', '--disable-breakpad',
     '--disable-features=SkiaGraphite,Vulkan,DawnGraphiteCache,UseSkiaRenderer', '--no-first-run',
-    `--user-data-dir=${profile}`, '--window-size=390,844',
-    '--virtual-time-budget=6000', '--dump-dom', `http://127.0.0.1:${port}/`
+    `--user-data-dir=${path.join(profile, String(width))}`, `--window-size=${width},844`,
+    '--virtual-time-budget=6000', '--dump-dom', `http://127.0.0.1:${port}/${query}`
   ], { windowsHide: true });
   let output = '', errors = '';
   chrome.stdout.setEncoding('utf8');
@@ -167,7 +205,13 @@ try {
   assert.equal(exitCode, 0, errors);
   const match = output.match(/<pre id="browser-test-result">([^<]+)<\/pre>/);
   assert.ok(match, `Browser test did not produce a result\n${errors}\n${output.slice(0, 1000)}`);
-  assert.equal(match[1], 'PASS|2|2|flex|block|2|3|3|true|true|true|true|true|true|true|true|true|true|true|true|false|true|概率论与数理统计|模拟电子技术|1|7|3 节课|第 4 周课表|备注：创新创业实训 赵老师 4-14周|block|3|1|3|9.0|已获取 3 门计划课程|block|2|2|高等数学|2026-10-03 08:30–10:30|9 天 0 小时|已获取 2 门考试|2|true|true|true|true|block|2|true|true|true|false|true|true|true|true|true');
+  return match[1];
+}
+
+try {
+  assert.equal(await runBrowser(1280, '?cached'), 'PASS|desktop');
+  const mobile = await runBrowser(390);
+  assert.equal(mobile, 'PASS|2|2|flex|block|2|3|3|true|true|true|true|true|true|true|true|true|true|true|true|false|true|概率论与数理统计|模拟电子技术|1|7|3 节课|第 4 周课表|备注：创新创业实训 赵老师 4-14周|block|3|1|3|9.0|已获取 3 门计划课程|block|2|2|高等数学|2026-10-03 08:30–10:30|9 天 0 小时|已获取 2 门考试|2|true|true|true|true|block|2|true|true|true|false|true|true|true|true|true');
   console.log('Browser tests passed: grades, cached dashboard, semester and weekly schedules, exams, training plan, current/next course, exports, mobile navigation');
 } finally {
   server.closeAllConnections?.();
