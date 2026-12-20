@@ -34,7 +34,9 @@
     .sync-state.warning .status::before{background:#e18c1d}
     .brand{display:flex;align-items:center;gap:11px}.brand-mark{width:35px;height:35px;border-radius:11px;background:linear-gradient(135deg,var(--blue),#7697ff);display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:0 3px 9px rgba(36,88,230,.16)}
     .brand h1{font-size:18px;margin:0;letter-spacing:.02em;white-space:nowrap}
-    .layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 62px)}.sidebar{background:#fff;border-right:1px solid var(--line);padding:24px 16px}.nav-title{padding:0 13px 8px;color:#a0a7b7;font-size:11px;letter-spacing:.12em}.nav-item{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:10px;color:#566074;margin:3px 0;cursor:pointer;user-select:none;transition:.18s}.nav-item:hover{background:#f4f6fb;color:var(--blue)}.nav-item.active{color:var(--blue);background:#edf2ff;font-weight:700}.nav-item svg{width:18px;height:18px}button.nav-item{border:0;background:transparent;width:100%;text-align:left}
+    .layout{--topbar-height:62px;--panel-height:calc(100vh - var(--topbar-height));display:grid;grid-template-columns:230px minmax(0,1fr);min-height:var(--panel-height)}
+    .sidebar{position:sticky;top:var(--topbar-height);align-self:start;height:var(--panel-height);overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:24px 16px}
+    .nav-title{padding:0 13px 8px;color:#a0a7b7;font-size:11px;letter-spacing:.12em}.nav-item{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:10px;color:#566074;margin:3px 0;cursor:pointer;user-select:none;transition:.18s}.nav-item:hover{background:#f4f6fb;color:var(--blue)}.nav-item.active{color:var(--blue);background:#edf2ff;font-weight:700}.nav-item svg{width:18px;height:18px}button.nav-item{border:0;background:transparent;width:100%;text-align:left}
     main{padding:22px 28px 44px;min-width:0}
     .btn{border:1px solid transparent;border-radius:10px;padding:9px 15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}.btn-primary{background:var(--blue);color:#fff}.btn-ghost{background:#fff;border-color:var(--line);color:#4c566d}.btn-danger{background:#fff1f1;color:var(--red);border-color:#ffd7d7}.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
     .filters{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:0 0 16px;display:flex;align-items:end;gap:14px;flex-wrap:wrap}.field{display:grid;gap:6px;min-width:150px}.field.grow{flex:1;min-width:220px}.field label{font-size:12px;color:var(--muted);font-weight:700}.control{height:39px;border:1px solid #dfe3ec;background:#fff;border-radius:9px;padding:0 11px;color:var(--ink);outline:none;min-width:0}.control:focus{border-color:#87a2f8;box-shadow:0 0 0 3px rgba(36,88,230,.1)}
@@ -210,6 +212,13 @@
   pruneAccountSnapshots();
   useCacheScope(localStorage.getItem(SCOPE_KEY));
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+  // 同步提示换行时，让侧栏仍贴合顶栏下沿。
+  if('ResizeObserver' in window){
+    const topbar=$('.topbar'),layout=$('.layout');
+    new ResizeObserver(()=>{
+      layout.style.setProperty('--topbar-height',topbar.getBoundingClientRect().height+'px');
+    }).observe(topbar);
+  }
   let grades=load(STORAGE_KEY,[]), settings=load(SETTINGS_KEY,{scheme:'linear5'}), scheduleLoaded=false, scheduleEvents=[],lastSchedulePayload=null,weekScheduleLoaded=false,weekScheduleEvents=[],weekScheduleMeta={},scheduleMode='semester',planLoaded=false,planItems=[],examsLoaded=false,examItems=[],captchaOcrLibraryPromise=null,captchaOcrWorkerPromise=null,captchaOcrRun=0;
   const aliases={
     year:['学年','开课学年'],term:['学期','开课学期'],code:['课程代码','课程编号','课程号'],name:['课程名称','课程名'],nature:['课程性质','课程属性','课程类别'],credit:['学分'],score:['成绩','总评成绩','最终成绩'],gpa:['绩点','课程绩点']

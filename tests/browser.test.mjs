@@ -46,6 +46,12 @@ const injectedTest = `<script>
     check(visible('#importModal'),'import modal');q('[data-close="importModal"]').click();menu.open=false;
     if(desktop){
       check(q('#gradeBody').textContent.includes('缓存课程')&&!visible('#retryGradesBtn'),'cached grades');
+      q('main').style.minHeight='200vh';
+      const firstNav=q('.sidebar .nav-item'),initialTop=firstNav.getBoundingClientRect().top;
+      window.scrollTo({top:400,behavior:'instant'});
+      const headerBottom=q('.topbar').getBoundingClientRect().bottom,nav=firstNav.getBoundingClientRect();
+      check(window.scrollY>0&&Math.abs(q('.sidebar').getBoundingClientRect().top-headerBottom)<1,'sidebar below header');
+      check(Math.abs(nav.top-initialTop)<1&&nav.top>=headerBottom&&nav.bottom<=innerHeight,'sidebar navigation stays visible');
       result.textContent='PASS|desktop';return;
     }
   }catch(error){result.textContent='FAIL|'+error.message;return}
